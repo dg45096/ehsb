@@ -1,0 +1,191 @@
+import { createHash } from 'node:crypto';
+import { readdir, readFile, stat, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/** Default layout configuration; can be overridden by config/repo-config.json. */
+export const DEFAULT_CONFIG = Object.freeze({
+  contentRoot: 'content',
+  yearBucketPattern: '^(\\d{4})',
+  defaultYear: '2026',
+  contentExtension: '.md',
+  manifestPath: 'data/content-manifest.json',
+  sourceDirectories: ['.'],
+  hashAlgorithm: 'sha256',
+  relativePathSeparator: '/',
+});
+
+export class ContentManifestError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = 'ContentManifestError';
+  }
+}
+
+/** Resolve repo-root-relative POSIX path from a workspace-absolute or relative path. */
+export function toPosixRelative(rootDir, targetPath) {
+  const rel = path.relative(rootDir, targetPath);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new ContentManifestError(`Path escapes repository root: ${targetPath}`);
+  }
+  return rel.split(path.sep).join('/');
+}
+
+/** Derive year bucket from filename; falls back to defaultYear for undated docs. */
+export function resolveYearBucket(filename, config = DEFAULT_CONFIG) {
+  const match = filename.match(new RegExp(config.yearBucketPattern));
+  const year = match ? match[1] : config.defaultYear;
+  if (!/^\d{4}$/.test(year)) {
+    throw new ContentManifestError(`Invalid year bucket derived from: ${filename}`);
+  }
+  return year;
+}
+
+/** Build a manifest entry from raw content, preserving bytes exactly. */
+export function createEntry(originalPath, newPath, bytes, algorithm = 'sha256') {
+  if (!Buffer.isBuffer(bytes)) {
+    throw new ContentManifestError(`Expected Buffer for ${originalPath}`);
+  }
+  return {
+    originalPath,
+    newPath,
+    size: bytes.length,
+    sha256: createHash(algorithm).update(bytes).digest('hex'),
+  };
+}
+
+/** Recursively list files (skipping VCS and generated directories). */
+export async function collectFiles(dir, ignored = new Set(['.git', 'node_modules'])) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    if (ignored.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...await collectFiles(full, ignored));
+    } else if (entry.isFile()) {
+      files.push(full);
+    }
+  }
+  return files.sort();
+}
+
+/** Load and validate configuration. */
+export async function loadConfig(rootDir) {
+  const configPath = path.join(rootDir, 'config', 'repo-config.json');
+  let parsed = {};
+  try {
+    parsed = JSON.parse(await readFile(configPath, 'utf8'));
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw new ContentManifestError(`Invalid config at ${configPath}: ${error.message}`);
+    }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ContentManifestError('Configuration must be a JSON object');
+  }
+  const config = { ...DEFAULT_CONFIG, ...parsed, version: parsed.version ?? '0.1.0' };
+  if (!/^\d{4}$/.test(String(config.defaultYear))) {
+    throw new ContentManifestError(`Invalid defaultYear: ${config.defaultYear}`);
+  }
+  if (!config.contentRoot || !config.manifestPath) {
+    throw new ContentManifestError('contentRoot and manifestPath are required');
+  }
+  return config;
+}
+
+/** Move root Markdown files into content/<year>/ and write the content manifest. */
+export async function migrateContent(rootDir, options = {}) {
+  const config = { ...await loadConfig(rootDir), ...options };
+  const { rename, writeFile: writeOut = writeFile, makeDir = mkdir } = options.fs ?? {};
+  const move = rename ?? ((from, to) => import('node:fs/promises').then(fs => fs.rename(from, to)));
+  const output = options.manifestPath ?? path.join(rootDir, config.manifestPath);
+
+  const allFiles = await collectFiles(rootDir);
+  const markdown = allFiles.filter(file => {
+    const rel = toPosixRelative(rootDir, file);
+    return rel.endsWith(config.contentExtension) && !rel.startsWith(`${config.contentRoot}/`);
+  });
+  if (markdown.length === 0) {
+    throw new ContentManifestError('No Markdown files found to migrate');
+  }
+
+  const entries = [];
+  const seen = new Set();
+  for (const source of markdown) {
+    const relativeSource = toPosixRelative(rootDir, source);
+    const filename = path.basename(source);
+    const year = resolveYearBucket(filename, config);
+    const relativeTarget = `${config.contentRoot}/${year}/${filename}`;
+    if (seen.has(relativeTarget)) {
+      throw new ContentManifestError(`Destination collision: ${relativeTarget}`);
+    }
+    seen.add(relativeTarget);
+
+    const bytes = await readFile(source);
+    const entry = createEntry(relativeSource, relativeTarget, bytes, config.hashAlgorithm);
+    const target = path.join(rootDir, relativeTarget);
+    await makeDir(path.dirname(target), { recursive: true });
+    await move(source, target);
+
+    // Verify destination preserves exact bytes after move.
+    const movedBytes = await readFile(target);
+    if (Buffer.compare(bytes, movedBytes) !== 0) {
+      throw new ContentManifestError(`Content changed during migration: ${relativeSource}`);
+    }
+    entries.push(entry);
+  }
+
+  entries.sort((a, b) => a.originalPath.localeCompare(b.originalPath, 'zh-CN'));
+  const manifest = {
+    version: config.version ?? '0.1.0',
+    generatedAt: options.generatedAt ?? new Date().toISOString(),
+    algorithm: config.hashAlgorithm,
+    totalFiles: entries.length,
+    years: Object.fromEntries(
+      [...new Set(entries.map(e => e.newPath.split('/')[1]))]
+        .sort()
+        .map(year => [year, entries.filter(e => e.newPath.split('/')[1] === year).length])
+    ),
+    files: entries,
+  };
+
+  await makeDir(path.dirname(output), { recursive: true });
+  await writeOut(output, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  return manifest;
+}
+
+/** Verify manifest entries against current files on disk. */
+export async function verifyManifest(rootDir, manifestPath = 'data/content-manifest.json') {
+  const manifest = JSON.parse(await readFile(path.join(rootDir, manifestPath), 'utf8'));
+  const errors = [];
+  for (const entry of manifest.files ?? []) {
+    const target = path.join(rootDir, entry.newPath);
+    try {
+      const bytes = await readFile(target);
+      const hash = createHash(manifest.algorithm ?? 'sha256').update(bytes).digest('hex');
+      if (bytes.length !== entry.size || hash !== entry.sha256) {
+        errors.push({ path: entry.newPath, reason: 'hash-or-size-mismatch' });
+      }
+    } catch (error) {
+      errors.push({ path: entry.newPath, reason: error.code ?? 'read-error' });
+    }
+  }
+  return { ok: errors.length === 0, checked: (manifest.files ?? []).length, errors };
+}
+
+async function main() {
+  const rootDir = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(import.meta.dirname, '..', '..');
+  const manifest = await migrateContent(rootDir);
+  console.log(`Migrated ${manifest.totalFiles} files; manifest written.`);
+}
+
+const isDirectRun = process.argv[1]
+  && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+
+if (isDirectRun) {
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

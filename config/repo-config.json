@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0",
+  "project": "ehsb content repository",
+  "contentRoot": "content",
+  "yearBucketPattern": "^(\\d{4})",
+  "defaultYear": "2026",
+  "contentExtension": ".md",
+  "manifestPath": "data/content-manifest.json",
+  "sourceDirectories": ["."],
+  "hashAlgorithm": "sha256",
+  "relativePathSeparator": "/"
+}
