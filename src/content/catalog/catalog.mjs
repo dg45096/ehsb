@@ -160,3 +160,77 @@ function escapeMarkdownCell(value) {
 }
 
 /** Render the catalog as a deterministic Markdown index. */
+export function renderCatalogMarkdown(catalog) {
+  const lines = [
+    '# 内容目录索引',
+    '',
+    '本文件由 `npm run build-catalog` 根据 `data/content-manifest.json` 自动生成，请勿手工编辑。',
+    '',
+    `- 生成时间：${catalog.generatedAt}`,
+    `- 文章总数：${catalog.totalFiles}`,
+    `- 年份：${Object.entries(catalog.years).map(([y, c]) => `${y}（${c} 篇）`).join('、')}`,
+    `- 栏目数：${catalog.columns.length}；来源数：${catalog.sources.length}`,
+    `- 重复标题：${catalog.duplicates.titles.length} 组；重复 slug：${catalog.duplicates.slugs.length} 组`,
+    '',
+    '> 标记说明：`⚠️重复标题` 表示标题与其他文章相同，`⚠️重复slug` 表示文件名标识（不含扩展名）相同。',
+    '',
+    '## 目录',
+    '',
+  ];
+  for (const group of catalog.groups) {
+    lines.push(`- [${group.year} 年](#${group.year}-年)`);
+    for (const column of group.columns) {
+      const anchor = `${group.year}-${column.replace(/\s+/g, '-')}`;
+      lines.push(`  - [${escapeMarkdownCell(column)}](#${anchor})`);
+    }
+  }
+  lines.push('', '---', '');
+
+  for (const group of catalog.groups) {
+    lines.push(`## ${group.year} 年`, '', `共 ${group.count} 篇，${group.columns.length} 个栏目。`, '');
+    for (const column of group.columns) {
+      lines.push(`### ${escapeMarkdownCell(column)}`, '', `共 ${column.count} 篇。`, '');
+      for (const source of column.sources) {
+        lines.push(`#### 来源：${escapeMarkdownCell(source)}`, '');
+        lines.push('| 标题 | slug | 路径 | 大小 (B) | 标记 |');
+        lines.push('| --- | --- | --- | ---: | --- |');
+        for (const item of source.items) {
+          const flags = [];
+          if (item.duplicateTitle) flags.push('⚠️重复标题');
+          if (item.duplicateSlug) flags.push('⚠️重复slug');
+          lines.push(
+            `| ${escapeMarkdownCell(item.title)} | ${escapeMarkdownCell(item.slug)} `
+            + `| [${escapeMarkdownCell(item.path)}](${encodeURI(item.path)}) `
+            + `| ${item.size} | ${flags.join('、') || '—'} |`
+          );
+        }
+        lines.push('');
+      }
+    }
+  }
+
+  lines.push('## 重复项汇总', '');
+  if (catalog.duplicates.titles.length === 0 && catalog.duplicates.slugs.length === 0) {
+    lines.push('未发现重复标题或重复 slug。', '');
+  } else {
+    lines.push('### 重复标题', '');
+    if (catalog.duplicates.titles.length === 0) {
+      lines.push('无。', '');
+    } else {
+      for (const dup of catalog.duplicates.titles) {
+        lines.push(`- ${escapeMarkdownCell(dup.title)}（${dup.count} 篇）`);
+      }
+      lines.push('');
+    }
+    lines.push('### 重复 slug', '');
+    if (catalog.duplicates.slugs.length === 0) {
+      lines.push('无。', '');
+    } else {
+      for (const dup of catalog.duplicates.slugs) {
+        lines.push(`- ${escapeMarkdownCell(dup.slug)}（${dup.count} 篇）`);
+      }
+      lines.push('');
+    }
+  }
+  return `${lines.join('\n').trimEnd()}\n`;
+}
