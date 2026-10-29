@@ -6,6 +6,10 @@
   "defaultYear": "2026",
   "contentExtension": ".md",
   "manifestPath": "data/content-manifest.json",
+  "catalogJsonPath": "data/catalog.json",
+  "catalogMarkdownPath": "docs/CATALOG.md",
+  "filenameDelimiter": "：",
+  "sourceDelimiter": "-",
   "sourceDirectories": ["."],
   "hashAlgorithm": "sha256",
   "relativePathSeparator": "/"
