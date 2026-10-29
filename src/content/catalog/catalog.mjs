@@ -56,3 +56,17 @@ function compareEntries(a, b) {
     || compareText(a.newPath, b.newPath)
     || compareText(a.sha256, b.sha256);
 }
+
+/** Count duplicate values for a key across catalog items. */
+function findDuplicateCounts(items, key) {
+  const counts = new Map();
+  for (const item of items) {
+    counts.set(item[key], (counts.get(item[key]) ?? 0) + 1);
+  }
+  return new Map([...counts].filter(([, count]) => count > 1));
+}
+
+/**
+ * Build a deterministic catalog from the content manifest.
+ * Grouping: year -> column -> source; all groups and items are sorted stably.
+ */
