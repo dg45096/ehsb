@@ -207,7 +207,19 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
 }
 
 async function main() {
-  const rootDir = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(import.meta.dirname, '..', '..');
+  const args = process.argv.slice(2);
+  const verify = args.includes('--verify');
+  const positional = args.filter(arg => !arg.startsWith('--'));
+  const rootDir = positional[0] ? path.resolve(positional[0]) : path.resolve(import.meta.dirname, '..', '..');
+  if (verify) {
+    const result = await verifyManifest(rootDir);
+    console.log(`Verified ${result.checked} files: ${result.ok ? 'OK' : `${result.errors.length} error(s)`}.`);
+    if (!result.ok) {
+      for (const item of result.errors) console.error(`  ${item.path}: ${item.reason}`);
+      process.exitCode = 1;
+    }
+    return;
+  }
   const manifest = await migrateContent(rootDir);
   console.log(`Migrated ${manifest.totalFiles} files; manifest written.`);
 }
