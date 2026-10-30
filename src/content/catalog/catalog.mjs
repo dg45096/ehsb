@@ -234,3 +234,53 @@ export function renderCatalogMarkdown(catalog) {
   }
   return `${lines.join('\n').trimEnd()}\n`;
 }
+
+/** Generate data/catalog.json and docs/CATALOG.md from the repository manifest. */
+export async function generateCatalog(rootDir, options = {}) {
+  const config = { ...await loadConfig(rootDir), ...options.config };
+  const manifestRel = options.manifestPath ?? config.manifestPath;
+  const manifest = options.manifest ?? await loadManifest(rootDir, manifestRel);
+  const catalog = buildCatalog(manifest, config, {
+    generatedAt: options.generatedAt,
+    sourceManifest: manifestRel,
+  });
+
+  const jsonPath = options.jsonPath ?? path.join(rootDir, config.catalogJsonPath);
+  const markdownPath = options.markdownPath ?? path.join(rootDir, config.catalogMarkdownPath);
+  const writeOut = options.fs?.writeFile ?? writeFile;
+  const makeDir = options.fs?.mkdir ?? mkdir;
+
+  await makeDir(path.dirname(jsonPath), { recursive: true });
+  await makeDir(path.dirname(markdownPath), { recursive: true });
+  await writeOut(jsonPath, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
+  await writeOut(markdownPath, renderCatalogMarkdown(catalog), 'utf8');
+  return { catalog, jsonPath, markdownPath };
+}
+
+/** Read the generated JSON catalog for verification or CLI reporting. */
+export async function readCatalog(rootDir, jsonPath = 'data/catalog.json') {
+  try {
+    return JSON.parse(await readFile(path.join(rootDir, jsonPath), 'utf8'));
+  } catch (error) {
+    throw new ContentManifestError(`Unable to read catalog: ${error.message}`);
+  }
+}
+
+async function main() {
+  const rootDir = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(import.meta.dirname, '..', '..', '..');
+  const { catalog } = await generateCatalog(rootDir);
+  console.log(
+    `Catalog generated: ${catalog.totalFiles} files, ${catalog.groups.length} years, `
+    + `${catalog.duplicates.titles.length} duplicate titles, ${catalog.duplicates.slugs.length} duplicate slugs.`
+  );
+}
+
+const isDirectRun = process.argv[1]
+  && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+
+if (isDirectRun) {
+  main().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}
