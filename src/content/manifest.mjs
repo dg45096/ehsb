@@ -165,6 +165,28 @@ export async function migrateContent(rootDir, options = {}) {
   return manifest;
 }
 
+/** Load and validate a content manifest for downstream consumers. */
+export async function loadManifest(rootDir, manifestPath = 'data/content-manifest.json') {
+  let parsed;
+  try {
+    parsed = JSON.parse(await readFile(path.join(rootDir, manifestPath), 'utf8'));
+  } catch (error) {
+    throw new ContentManifestError(`Unable to read manifest: ${error.message}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.files)) {
+    throw new ContentManifestError('Manifest must be an object with a files array');
+  }
+  for (const entry of parsed.files) {
+    if (!entry || typeof entry.newPath !== 'string' || typeof entry.originalPath !== 'string') {
+      throw new ContentManifestError('Manifest contains an invalid entry');
+    }
+    if (entry.newPath.startsWith('/') || entry.newPath.split('/').includes('..')) {
+      throw new ContentManifestError(`Unsafe manifest path: ${entry.newPath}`);
+    }
+  }
+  return parsed;
+}
+
 /** Verify manifest entries against current files on disk. */
 export async function verifyManifest(rootDir, manifestPath = 'data/content-manifest.json') {
   const manifest = JSON.parse(await readFile(path.join(rootDir, manifestPath), 'utf8'));
