@@ -95,6 +95,12 @@ export async function loadConfig(rootDir) {
   if (!config.contentRoot || !config.manifestPath) {
     throw new ContentManifestError('contentRoot and manifestPath are required');
   }
+  if (!config.catalogJsonPath || !config.catalogMarkdownPath) {
+    throw new ContentManifestError('catalogJsonPath and catalogMarkdownPath are required');
+  }
+  if (!config.filenameDelimiter || !config.sourceDelimiter) {
+    throw new ContentManifestError('filenameDelimiter and sourceDelimiter are required');
+  }
   return config;
 }
 
