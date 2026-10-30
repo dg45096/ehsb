@@ -30,3 +30,11 @@ export async function runBuildCatalog(argv = process.argv.slice(2), io = {}) {
     return { ok: false, code: 1, error: err };
   }
 }
+
+const isDirectRun = process.argv[1]
+  && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+
+if (isDirectRun) {
+  const result = await runBuildCatalog();
+  if (!result.ok) process.exitCode = result.code;
+}
