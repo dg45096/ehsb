@@ -51,8 +51,14 @@ export function toPosixRelative(rootDir, targetPath) {
 export function resolveYearBucket(filename, config = DEFAULT_CONFIG) {
   const match = typeof filename === 'string' ? filename.match(new RegExp(config.yearBucketPattern)) : null;
   const year = match ? match[1] : config.defaultYear;
-  if (!/^\d{4}$/.test(year)) {
-    throw new ContentManifestError(`Invalid year bucket derived from: ${filename}`);
+  try {
+    return assertValidYear(year, filename);
+  } catch (error) {
+    throw new DiagnosticError(
+      'E_YEAR_INVALID',
+      `Invalid year bucket derived from: ${filename}`,
+      { filePath: filename, details: { year, suggestion: error.suggestion } }
+    );
   }
   return year;
 }
