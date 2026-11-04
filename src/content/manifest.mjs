@@ -170,6 +170,7 @@ export async function migrateContent(rootDir, options = {}) {
     seen.add(relativeTarget);
 
     const bytes = await readFile(source);
+    decodeUtf8(bytes, relativeSource);
     const entry = createEntry(relativeSource, relativeTarget, bytes, config.hashAlgorithm);
     const target = path.join(rootDir, relativeTarget);
     await makeDir(path.dirname(target), { recursive: true });
