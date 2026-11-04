@@ -124,8 +124,13 @@ export async function loadConfig(rootDir) {
       });
     }
   }
-  if (!config.catalogJsonPath || !config.catalogMarkdownPath) {
-    throw new ContentManifestError('catalogJsonPath and catalogMarkdownPath are required');
+  for (const field of ['filenameDelimiter', 'sourceDelimiter']) {
+    if (typeof config[field] !== 'string' || config[field].length === 0) {
+      collector.addError('E_CONFIG_INVALID', `${field} is required and must be a non-empty string`, {
+        filePath: 'config/repo-config.json',
+        details: { field, value: config[field] },
+      });
+    }
   }
   if (!config.filenameDelimiter || !config.sourceDelimiter) {
     throw new ContentManifestError('filenameDelimiter and sourceDelimiter are required');
