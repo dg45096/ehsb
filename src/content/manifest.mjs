@@ -60,7 +60,6 @@ export function resolveYearBucket(filename, config = DEFAULT_CONFIG) {
       { filePath: filename, details: { year, suggestion: error.suggestion } }
     );
   }
-  return year;
 }
 
 /** Build a manifest entry from raw content, preserving bytes exactly. */
