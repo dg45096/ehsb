@@ -205,6 +205,7 @@ export async function migrateContent(rootDir, options = {}) {
 
 /** Load and validate a content manifest for downstream consumers. */
 export async function loadManifest(rootDir, manifestPath = 'data/content-manifest.json') {
+  const collector = new DiagnosticCollector();
   let parsed;
   try {
     parsed = JSON.parse(await readFile(path.join(rootDir, manifestPath), 'utf8'));
