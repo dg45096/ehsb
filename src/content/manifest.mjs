@@ -106,8 +106,13 @@ export async function loadConfig(rootDir) {
     throw new ContentManifestError('Configuration must be a JSON object');
   }
   const config = { ...DEFAULT_CONFIG, ...parsed, version: parsed.version ?? '0.1.0' };
-  if (!/^\d{4}$/.test(String(config.defaultYear))) {
-    throw new ContentManifestError(`Invalid defaultYear: ${config.defaultYear}`);
+  const collector = new DiagnosticCollector();
+  if (!/^\d{4}$/.test(String(config.defaultYear))
+      || Number(config.defaultYear) < 1900 || Number(config.defaultYear) > 2100) {
+    collector.addError('E_CONFIG_INVALID', `Invalid defaultYear: ${config.defaultYear}`, {
+      filePath: 'config/repo-config.json',
+      details: { field: 'defaultYear', value: config.defaultYear },
+    });
   }
   if (!config.contentRoot || !config.manifestPath) {
     throw new ContentManifestError('contentRoot and manifestPath are required');
