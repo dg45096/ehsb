@@ -137,6 +137,7 @@ export async function loadConfig(rootDir) {
       filePath: 'config/repo-config.json',
     });
   }
+  collector.throwIfErrors('Configuration validation failed');
   return config;
 }
 
