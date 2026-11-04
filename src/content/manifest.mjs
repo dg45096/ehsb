@@ -2,6 +2,16 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  DiagnosticCollector,
+  DiagnosticError,
+  RULES,
+  ValidationError,
+  formatDiagnostic,
+} from '../core/errors/diagnostics.mjs';
+import { assertValidYear, decodeUtf8, validateRelativePath } from './parser/filename.mjs';
+
+export { ContentManifestError, DiagnosticError, RULES, ValidationError } from '../core/errors/diagnostics.mjs';
 
 /** Default layout configuration; can be overridden by config/repo-config.json. */
 export const DEFAULT_CONFIG = Object.freeze({
