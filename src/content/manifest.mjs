@@ -44,7 +44,7 @@ export function toPosixRelative(rootDir, targetPath) {
   if (posix && !validateRelativePath(posix, collector, targetPath)) {
     collector.throwIfErrors(`Unsafe relative path: ${posix}`);
   }
-  return rel.split(path.sep).join('/');
+  return posix;
 }
 
 /** Derive year bucket from filename; falls back to defaultYear for undated docs. */
