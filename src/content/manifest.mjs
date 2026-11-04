@@ -29,13 +29,6 @@ export const DEFAULT_CONFIG = Object.freeze({
   relativePathSeparator: '/',
 });
 
-export class ContentManifestError extends Error {
-  constructor(message, options) {
-    super(message, options);
-    this.name = 'ContentManifestError';
-  }
-}
-
 /** Resolve repo-root-relative POSIX path from a workspace-absolute or relative path. */
 export function toPosixRelative(rootDir, targetPath) {
   const rel = path.relative(rootDir, targetPath);
