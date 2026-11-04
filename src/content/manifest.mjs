@@ -114,8 +114,15 @@ export async function loadConfig(rootDir) {
       details: { field: 'defaultYear', value: config.defaultYear },
     });
   }
-  if (!config.contentRoot || !config.manifestPath) {
-    throw new ContentManifestError('contentRoot and manifestPath are required');
+  for (const field of ['contentRoot', 'manifestPath', 'catalogJsonPath', 'catalogMarkdownPath']) {
+    const ok = typeof config[field] === 'string' && config[field].trim().length > 0
+      && !String(config[field]).includes('\\');
+    if (!ok) {
+      collector.addError('E_CONFIG_INVALID', `${field} is required and must be a safe relative path`, {
+        filePath: 'config/repo-config.json',
+        details: { field, value: config[field] },
+      });
+    }
   }
   if (!config.catalogJsonPath || !config.catalogMarkdownPath) {
     throw new ContentManifestError('catalogJsonPath and catalogMarkdownPath are required');
