@@ -132,8 +132,10 @@ export async function loadConfig(rootDir) {
       });
     }
   }
-  if (!config.filenameDelimiter || !config.sourceDelimiter) {
-    throw new ContentManifestError('filenameDelimiter and sourceDelimiter are required');
+  if (config.filenameDelimiter === config.sourceDelimiter) {
+    collector.addError('E_CONFIG_INVALID', 'filenameDelimiter and sourceDelimiter must differ', {
+      filePath: 'config/repo-config.json',
+    });
   }
   return config;
 }
