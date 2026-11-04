@@ -208,7 +208,8 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
   const collector = new DiagnosticCollector();
   let parsed;
   try {
-    parsed = JSON.parse(await readFile(path.join(rootDir, manifestPath), 'utf8'));
+    const bytes = await readFile(path.join(rootDir, manifestPath));
+    parsed = JSON.parse(decodeUtf8(bytes, manifestPath));
   } catch (error) {
     throw new ContentManifestError(`Unable to read manifest: ${error.message}`);
   }
