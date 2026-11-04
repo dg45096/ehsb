@@ -49,7 +49,7 @@ export function toPosixRelative(rootDir, targetPath) {
 
 /** Derive year bucket from filename; falls back to defaultYear for undated docs. */
 export function resolveYearBucket(filename, config = DEFAULT_CONFIG) {
-  const match = filename.match(new RegExp(config.yearBucketPattern));
+  const match = typeof filename === 'string' ? filename.match(new RegExp(config.yearBucketPattern)) : null;
   const year = match ? match[1] : config.defaultYear;
   if (!/^\d{4}$/.test(year)) {
     throw new ContentManifestError(`Invalid year bucket derived from: ${filename}`);
