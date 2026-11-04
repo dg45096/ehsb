@@ -32,8 +32,17 @@ export const DEFAULT_CONFIG = Object.freeze({
 /** Resolve repo-root-relative POSIX path from a workspace-absolute or relative path. */
 export function toPosixRelative(rootDir, targetPath) {
   const rel = path.relative(rootDir, targetPath);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) {
-    throw new ContentManifestError(`Path escapes repository root: ${targetPath}`);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    throw new DiagnosticError(
+      'E_PATH_UNSAFE_SEGMENT',
+      `Path escapes repository root: ${targetPath}`,
+      { filePath: targetPath, details: { relative: rel } }
+    );
+  }
+  const posix = rel.split(path.sep).join('/');
+  const collector = new DiagnosticCollector();
+  if (posix && !validateRelativePath(posix, collector, targetPath)) {
+    collector.throwIfErrors(`Unsafe relative path: ${posix}`);
   }
   return rel.split(path.sep).join('/');
 }
