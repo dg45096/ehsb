@@ -224,10 +224,8 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
   }
   for (const entry of parsed.files) {
     if (!entry || typeof entry.newPath !== 'string' || typeof entry.originalPath !== 'string') {
-      throw new ContentManifestError('Manifest contains an invalid entry');
-    }
-    if (entry.newPath.startsWith('/') || entry.newPath.split('/').includes('..')) {
-      throw new ContentManifestError(`Unsafe manifest path: ${entry.newPath}`);
+      collector.addError('E_MANIFEST_INVALID', 'Manifest contains an invalid entry', { filePath: manifestPath });
+      continue;
     }
   }
   return parsed;
