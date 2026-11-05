@@ -218,7 +218,9 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
     );
   }
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.files)) {
-    throw new ContentManifestError('Manifest must be an object with a files array');
+    throw new DiagnosticError('E_MANIFEST_INVALID', 'Manifest must be an object with a files array', {
+      filePath: manifestPath,
+    });
   }
   for (const entry of parsed.files) {
     if (!entry || typeof entry.newPath !== 'string' || typeof entry.originalPath !== 'string') {
