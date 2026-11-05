@@ -211,7 +211,11 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
     const bytes = await readFile(path.join(rootDir, manifestPath));
     parsed = JSON.parse(decodeUtf8(bytes, manifestPath));
   } catch (error) {
-    throw new ContentManifestError(`Unable to read manifest: ${error.message}`);
+    throw error instanceof DiagnosticError ? error : new DiagnosticError(
+      'E_MANIFEST_INVALID',
+      `Unable to read manifest ${manifestPath}: ${error.message}`,
+      { filePath: manifestPath }
+    );
   }
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.files)) {
     throw new ContentManifestError('Manifest must be an object with a files array');
