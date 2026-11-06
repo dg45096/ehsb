@@ -227,6 +227,8 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
       collector.addError('E_MANIFEST_INVALID', 'Manifest contains an invalid entry', { filePath: manifestPath });
       continue;
     }
+    validateRelativePath(entry.newPath, collector, entry.newPath);
+    validateRelativePath(entry.originalPath, collector, entry.originalPath);
   }
   return parsed;
 }
