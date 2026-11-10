@@ -247,7 +247,10 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
       decodeUtf8(bytes, entry.newPath);
       const hash = createHash(manifest.algorithm ?? 'sha256').update(bytes).digest('hex');
       if (bytes.length !== entry.size || hash !== entry.sha256) {
-        errors.push({ path: entry.newPath, reason: 'hash-or-size-mismatch' });
+        collector.addError('E_HASH_MISMATCH', `文件大小或 SHA-256 与清单不一致：${entry.newPath}`, {
+          filePath: entry.newPath,
+          details: { expectedSize: entry.size, actualSize: bytes.length },
+        });
       }
     } catch (error) {
       errors.push({ path: entry.newPath, reason: error.code ?? 'read-error' });
