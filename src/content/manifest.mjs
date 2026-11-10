@@ -241,6 +241,7 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
   let checked = 0;
   for (const entry of manifest.files ?? []) {
     const target = path.join(rootDir, entry.newPath);
+    checked += 1;
     try {
       const bytes = await readFile(target);
       const hash = createHash(manifest.algorithm ?? 'sha256').update(bytes).digest('hex');
