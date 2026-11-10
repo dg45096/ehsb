@@ -234,10 +234,11 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
   return parsed;
 }
 
-/** Verify manifest entries against current files on disk. */
-export async function verifyManifest(rootDir, manifestPath = 'data/content-manifest.json') {
-  const manifest = JSON.parse(await readFile(path.join(rootDir, manifestPath), 'utf8'));
-  const errors = [];
+/** Verify manifest entries against current files on disk, collecting structured diagnostics. */
+export async function verifyManifest(rootDir, manifestPath = 'data/content-manifest.json', options = {}) {
+  const manifest = options.manifest ?? await loadManifest(rootDir, manifestPath);
+  const collector = new DiagnosticCollector();
+  let checked = 0;
   for (const entry of manifest.files ?? []) {
     const target = path.join(rootDir, entry.newPath);
     try {
