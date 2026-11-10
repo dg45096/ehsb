@@ -253,7 +253,10 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
         });
       }
     } catch (error) {
-      errors.push({ path: entry.newPath, reason: error.code ?? 'read-error' });
+      if (error instanceof DiagnosticError) collector.add(error);
+      else collector.addError('E_HASH_MISMATCH', `无法读取清单目标文件：${entry.newPath}（${error.code ?? error.message}）`, {
+        filePath: entry.newPath,
+      });
     }
   }
   return { ok: errors.length === 0, checked: (manifest.files ?? []).length, errors };
