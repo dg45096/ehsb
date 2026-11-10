@@ -76,3 +76,61 @@ export function assertValidUtf8(text, filePath) {
  * Strictly decode bytes as UTF-8 using TextDecoder's fatal mode.
  * Throws E_ENCODING_UTF8_INVALID on invalid byte sequences.
  */
+export function decodeUtf8(bytes, filePath, options = {}) {
+  const collector = options.collector ?? null;
+  if (!Buffer.isBuffer(bytes) && !(bytes instanceof Uint8Array)) {
+    const err = new DiagnosticError('E_ENCODING_UTF8_INVALID', `无法按 UTF-8 解码非字节数据：${filePath ?? '<unknown>'}`, {
+      filePath,
+    });
+    if (collector) {
+      collector.add(err);
+      return null;
+    }
+    throw err;
+  }
+  try {
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(bytes);
+    return assertValidUtf8(text, filePath);
+  } catch (error) {
+    const err = error instanceof DiagnosticError ? error : new DiagnosticError(
+      'E_ENCODING_UTF8_INVALID',
+      `UTF-8 解码失败：${filePath ?? '<unknown>'}（${error.message}）`,
+      { filePath }
+    );
+    if (collector) {
+      collector.add(err);
+      return null;
+    }
+    throw err;
+  }
+}
+
+/** Validate that a four-digit year prefix is in the supported range. */
+export function assertValidYear(year, filePath, yearBucketDir = null) {
+  if (!/^\d{4}$/.test(String(year ?? ''))) {
+    throw new DiagnosticError('E_YEAR_INVALID', `非法年份 "${year}"：${filePath ?? '<unknown>'}`, {
+      filePath,
+      details: { year },
+    });
+  }
+  const numeric = Number(year);
+  if (numeric < MIN_YEAR || numeric > MAX_YEAR) {
+    throw new DiagnosticError('E_YEAR_INVALID', `超出支持范围的年份 "${year}"：${filePath ?? '<unknown>'}`, {
+      filePath,
+      details: { year, min: MIN_YEAR, max: MAX_YEAR },
+    });
+  }
+  if (yearBucketDir !== null && yearBucketDir !== year) {
+    throw new DiagnosticError(
+      'E_YEAR_INVALID',
+      `文件名年份 "${year}" 与目录 "${yearBucketDir}" 不一致：${filePath ?? '<unknown>'}`,
+      { filePath, details: { year, directoryYear: yearBucketDir } }
+    );
+  }
+  return year;
+}
+
+/**
+ * Parse "<year?><column><delimiter><title><sourceDelimiter><source>.<ext>" strictly.
+ * When collector is provided, all violations are accumulated instead of throwing on the first.
+ */
