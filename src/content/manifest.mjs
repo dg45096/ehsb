@@ -230,6 +230,7 @@ export async function loadManifest(rootDir, manifestPath = 'data/content-manifes
     validateRelativePath(entry.newPath, collector, entry.newPath);
     validateRelativePath(entry.originalPath, collector, entry.originalPath);
   }
+  collector.throwIfErrors('Manifest validation failed');
   return parsed;
 }
 
