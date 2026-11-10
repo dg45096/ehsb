@@ -244,6 +244,7 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
     checked += 1;
     try {
       const bytes = await readFile(target);
+      decodeUtf8(bytes, entry.newPath);
       const hash = createHash(manifest.algorithm ?? 'sha256').update(bytes).digest('hex');
       if (bytes.length !== entry.size || hash !== entry.sha256) {
         errors.push({ path: entry.newPath, reason: 'hash-or-size-mismatch' });
