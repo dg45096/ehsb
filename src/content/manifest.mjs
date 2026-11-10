@@ -300,7 +300,9 @@ const isDirectRun = process.argv[1]
 
 if (isDirectRun) {
   main().catch(error => {
-    console.error(error);
+    if (error instanceof DiagnosticError) console.error(error.format());
+    else if (error instanceof ValidationError) console.error(error.format());
+    else console.error(error);
     process.exitCode = 1;
   });
 }
