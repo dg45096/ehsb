@@ -259,7 +259,22 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
       });
     }
   }
-  return { ok: errors.length === 0, checked: (manifest.files ?? []).length, errors };
+  const result = {
+    ok: collector.ok,
+    checked,
+    errors: collector.errors.map(({ ruleId, filePath, message, suggestion }) => ({
+      ruleId,
+      path: filePath,
+      reason: ruleId === 'E_HASH_MISMATCH' ? 'hash-or-size-mismatch' : ruleId,
+      message,
+      suggestion,
+    })),
+    diagnostics: collector.errors,
+  };
+  if (!result.ok && options.throwOnError) {
+    throw new ValidationError(collector.errors, `清单校验失败：${collector.errors.length} 处错误`);
+  }
+  return result;
 }
 
 async function main() {
