@@ -286,7 +286,7 @@ async function main() {
     const result = await verifyManifest(rootDir);
     console.log(`Verified ${result.checked} files: ${result.ok ? 'OK' : `${result.errors.length} error(s)`}.`);
     if (!result.ok) {
-      for (const item of result.errors) console.error(`  ${item.path}: ${item.reason}`);
+      for (const item of result.diagnostics) console.error(formatDiagnostic(item));
       process.exitCode = 1;
     }
     return;
