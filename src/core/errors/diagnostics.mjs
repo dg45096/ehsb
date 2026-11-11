@@ -70,3 +70,50 @@ export class ContentManifestError extends Error {
 }
 
 /** Single rule violation with file path, rule ID and fix suggestion. */
+export class DiagnosticError extends ContentManifestError {
+  constructor(ruleId, message, options = {}) {
+    super(message, options);
+    this.name = 'DiagnosticError';
+    this.ruleId = RULES[ruleId] ? ruleId : 'E_MANIFEST_INVALID';
+    this.filePath = options.filePath ?? null;
+    this.suggestion = options.suggestion ?? RULES[this.ruleId].suggestion;
+    this.details = options.details ?? null;
+  }
+
+  toDiagnostic() {
+    return {
+      ruleId: this.ruleId,
+      filePath: this.filePath,
+      message: this.message,
+      suggestion: this.suggestion,
+      ...(this.details ? { details: this.details } : {}),
+    };
+  }
+
+  toJSON() {
+    return this.toDiagnostic();
+  }
+
+  format() {
+    return formatDiagnostic(this.toDiagnostic());
+  }
+}
+
+/** Aggregated validation failure containing all collected diagnostics. */
+export class ValidationError extends ContentManifestError {
+  constructor(diagnostics, message) {
+    super(message ?? `内容校验失败：发现 ${diagnostics.length} 处错误`);
+    this.name = 'ValidationError';
+    this.diagnostics = diagnostics.map(item => (
+      item instanceof DiagnosticError ? item.toDiagnostic() : item
+    ));
+  }
+
+  toJSON() {
+    return { ok: false, errors: this.diagnostics };
+  }
+
+  format() {
+    return formatDiagnostics(this.diagnostics);
+  }
+}
