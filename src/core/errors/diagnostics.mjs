@@ -117,3 +117,18 @@ export class ValidationError extends ContentManifestError {
     return formatDiagnostics(this.diagnostics);
   }
 }
+
+/** Format one diagnostic for human-readable CLI output. */
+export function formatDiagnostic(diagnostic) {
+  const location = diagnostic.filePath ?? '<unknown>';
+  const detail = diagnostic.details ? ` (${JSON.stringify(diagnostic.details)})` : '';
+  return `[${diagnostic.ruleId}] ${location}: ${diagnostic.message}${detail}\n`
+    + `  修复建议: ${diagnostic.suggestion}`;
+}
+
+/** Format a list of diagnostics as a single report. */
+export function formatDiagnostics(diagnostics) {
+  return diagnostics.map(formatDiagnostic).join('\n');
+}
+
+/** Collect diagnostics without aborting on the first violation. */
