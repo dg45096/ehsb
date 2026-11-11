@@ -134,3 +134,77 @@ export function assertValidYear(year, filePath, yearBucketDir = null) {
  * Parse "<year?><column><delimiter><title><sourceDelimiter><source>.<ext>" strictly.
  * When collector is provided, all violations are accumulated instead of throwing on the first.
  */
+export function parseFilename(filename, config, options = {}) {
+  const collector = options.collector ?? null;
+  const filePath = options.filePath ?? filename;
+  const extension = config.contentExtension ?? '.md';
+
+  const fail = (ruleId, message, details) => {
+    const err = new DiagnosticError(ruleId, message, { filePath, details });
+    if (collector) {
+      collector.add(err);
+      return null;
+    }
+    throw err;
+  };
+
+  if (typeof filename !== 'string' || !filename.endsWith(extension)
+      || filename.length <= extension.length) {
+    return fail('E_FILENAME_INVALID', `无效的内容文件名：${filename}`, { filename });
+  }
+  const stem = filename.slice(0, -extension.length);
+  if (FORBIDDEN_SEGMENT_CHARS.test(stem) || stem.startsWith('.') || stem !== stem.trim()) {
+    return fail('E_PATH_UNSAFE_SEGMENT', `不安全的路径片段 "${stem}"：${filePath}`, { segment: stem });
+  }
+
+  const delimiter = config.filenameDelimiter;
+  const delimiterIndex = stem.indexOf(delimiter);
+  if (!delimiter || delimiterIndex <= 0) {
+    return fail(
+      'E_DELIMITER_COLUMN_MISSING',
+      `缺少栏目分隔符 "${delimiter}"：${filePath}`,
+      { delimiter, filename }
+    );
+  }
+
+  const heading = stem.slice(0, delimiterIndex);
+  const yearMatch = heading.match(/^(\d{4})/);
+  const rawYear = yearMatch ? yearMatch[1] : config.defaultYear;
+  const column = (yearMatch ? heading.slice(4) : heading).trim();
+  const remainder = stem.slice(delimiterIndex + delimiter.length).trim();
+
+  let year = null;
+  try {
+    year = assertValidYear(rawYear, filePath, options.yearBucketDir ?? null);
+  } catch (error) {
+    if (collector) collector.add(error);
+    else return null;
+  }
+
+  if (!column) {
+    fail('E_COLUMN_EMPTY', `栏目为空：${filePath}`, { filename });
+  }
+  if (!remainder) {
+    fail('E_TITLE_EMPTY', `标题与来源为空：${filePath}`, { filename });
+  }
+
+  const sourceMarker = config.sourceDelimiter;
+  const dashIndex = remainder.lastIndexOf(sourceMarker);
+  let title = null;
+  let source = null;
+  if (!sourceMarker || dashIndex <= 0) {
+    fail('E_DELIMITER_SOURCE_MISSING', `缺少来源分隔符 "${sourceMarker}"：${filePath}`, {
+      delimiter: sourceMarker,
+      filename,
+    });
+  } else {
+    title = remainder.slice(0, dashIndex).trim();
+    source = remainder.slice(dashIndex + sourceMarker.length).trim();
+    if (!title) fail('E_TITLE_EMPTY', `标题为空：${filePath}`, { filename });
+    if (!source) fail('E_SOURCE_EMPTY', `来源为空：${filePath}`, { filename });
+  }
+
+  if (collector && !collector.ok) return null;
+  if (!year || !column || !title || !source) return null;
+  return { year, column, title, source, slug: stem };
+}
