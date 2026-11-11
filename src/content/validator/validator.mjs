@@ -91,3 +91,21 @@ export function validateContentInputs(entries, config, options = {}) {
   if (options.throwOnError) collector.throwIfErrors(`内容输入校验失败：${report.errorCount} 处错误`);
   return report;
 }
+
+/**
+ * Read every manifest file from disk and validate strict UTF-8 decoding.
+ * Useful before building a catalog or performing any text transformation.
+ */
+export async function validateFilesEncoding(rootDir, entries, options = {}) {
+  const collector = options.collector ?? new DiagnosticCollector();
+  let checked = 0;
+  for (const entry of entries ?? []) {
+    const relativePath = typeof entry === 'string' ? entry : entry?.newPath;
+    if (!relativePath) continue;
+    checked += 1;
+    validateContentEncoding(await readFile(path.join(rootDir, relativePath)), relativePath, collector);
+  }
+  const report = collector.report(checked, options.source ?? null);
+  if (options.throwOnError) collector.throwIfErrors(`UTF-8 编码校验失败：${report.errorCount} 处错误`);
+  return report;
+}
