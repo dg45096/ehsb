@@ -1,0 +1,59 @@
+/**
+ * Structured diagnostics shared by the content parser, validator and CLI.
+ * Every diagnostic carries a stable rule ID, a repo-relative file path and an actionable fix.
+ */
+
+export const RULES = Object.freeze({
+  E_FILENAME_INVALID: Object.freeze({
+    title: '文件名或扩展名不合法',
+    suggestion: '使用 .md 扩展名且文件名非空，例如 2026百科新知：标题-来源.md。',
+  }),
+  E_PATH_UNSAFE_SEGMENT: Object.freeze({
+    title: '路径片段不安全',
+    suggestion: '移除 ../、绝对路径、反斜杠、控制字符及 <>:"|?* 等字符，禁止以点号或空格开头/结尾。',
+  }),
+  E_DELIMITER_COLUMN_MISSING: Object.freeze({
+    title: '缺少栏目分隔符',
+    suggestion: '在年份/栏目与正文之间补充配置中的栏目分隔符（默认“：”），例如 2026百科新知：标题-来源.md。',
+  }),
+  E_DELIMITER_SOURCE_MISSING: Object.freeze({
+    title: '缺少来源分隔符',
+    suggestion: '在标题与来源之间补充配置中的来源分隔符（默认“-”），例如 2026百科新知：标题-来源.md。',
+  }),
+  E_YEAR_INVALID: Object.freeze({
+    title: '年份非法或与目录不一致',
+    suggestion: '使用 1900-2100 之间的四位年份前缀（或省略年份以采用 defaultYear），并确保与所在年份目录一致。',
+  }),
+  E_COLUMN_EMPTY: Object.freeze({
+    title: '栏目标题为空',
+    suggestion: '在栏目分隔符前填写栏目名称，例如 2026百科新知：标题-来源.md。',
+  }),
+  E_TITLE_EMPTY: Object.freeze({
+    title: '文章标题为空',
+    suggestion: '在栏目分隔符后、来源分隔符前填写非空标题，例如 2026百科新知：标题-来源.md。',
+  }),
+  E_SOURCE_EMPTY: Object.freeze({
+    title: '来源为空',
+    suggestion: '在来源分隔符后填写非空来源名称，例如 2026百科新知：标题-来源.md。',
+  }),
+  E_ENCODING_UTF8_INVALID: Object.freeze({
+    title: 'UTF-8 解码失败',
+    suggestion: '将文件重新保存为合法 UTF-8 编码（不含非法字节序列），然后重新运行命令。',
+  }),
+  E_SLUG_DUPLICATE: Object.freeze({
+    title: '重复 slug',
+    suggestion: '重命名冲突文件使文件名（不含扩展名）唯一，或在源目录中移除重复文档。',
+  }),
+  E_MANIFEST_INVALID: Object.freeze({
+    title: '清单结构不合法',
+    suggestion: '重新运行 npm run manifest:migrate 生成包含 files 数组且每项含 originalPath/newPath 的清单。',
+  }),
+  E_CONFIG_INVALID: Object.freeze({
+    title: '配置不合法',
+    suggestion: '检查 config/repo-config.json 中的分隔符、默认年份与路径配置是否为非空合法值。',
+  }),
+  E_HASH_MISMATCH: Object.freeze({
+    title: '文件字节或摘要与清单不一致',
+    suggestion: '核对文件是否被篡改；内容合法时重新运行 npm run manifest:migrate 刷新 SHA-256。',
+  }),
+});
