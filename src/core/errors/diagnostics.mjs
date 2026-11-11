@@ -57,3 +57,16 @@ export const RULES = Object.freeze({
     suggestion: '核对文件是否被篡改；内容合法时重新运行 npm run manifest:migrate 刷新 SHA-256。',
   }),
 });
+
+export const MIN_YEAR = 1900;
+export const MAX_YEAR = 2100;
+
+/** Base error retained for API compatibility with earlier manifest consumers. */
+export class ContentManifestError extends Error {
+  constructor(message, options) {
+    super(message, options);
+    this.name = 'ContentManifestError';
+  }
+}
+
+/** Single rule violation with file path, rule ID and fix suggestion. */
