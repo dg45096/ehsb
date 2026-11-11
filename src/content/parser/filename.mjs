@@ -208,3 +208,16 @@ export function parseFilename(filename, config, options = {}) {
   if (!year || !column || !title || !source) return null;
   return { year, column, title, source, slug: stem };
 }
+
+/** Parse filename and throw a single DiagnosticError if invalid. */
+export function parseFilenameStrict(filename, config, options = {}) {
+  const collector = new DiagnosticCollector();
+  const facets = parseFilename(filename, config, { ...options, collector });
+  if (!facets) collector.throwIfErrors(`无法解析文件名：${options.filePath ?? filename}`);
+  return facets;
+}
+
+/** Resolve filename stem -> repo-relative path helper for error reporting. */
+export function filePathForEntry(entry, config) {
+  return path.posix.join(config.contentRoot ?? 'content', String(entry.year ?? ''), String(entry.filename ?? ''));
+}
