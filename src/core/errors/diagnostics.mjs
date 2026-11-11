@@ -132,3 +132,59 @@ export function formatDiagnostics(diagnostics) {
 }
 
 /** Collect diagnostics without aborting on the first violation. */
+export class DiagnosticCollector {
+  constructor() {
+    this.errors = [];
+  }
+
+  add(diagnostic) {
+    const item = diagnostic instanceof DiagnosticError
+      ? diagnostic.toDiagnostic()
+      : {
+        ruleId: RULES[diagnostic.ruleId] ? diagnostic.ruleId : 'E_MANIFEST_INVALID',
+        filePath: diagnostic.filePath ?? null,
+        message: diagnostic.message,
+        suggestion: diagnostic.suggestion ?? RULES[diagnostic.ruleId ?? 'E_MANIFEST_INVALID'].suggestion,
+        ...(diagnostic.details ? { details: diagnostic.details } : {}),
+      };
+    this.errors.push(item);
+    return item;
+  }
+
+  addError(ruleId, message, options = {}) {
+    return this.add(new DiagnosticError(ruleId, message, options));
+  }
+
+  merge(collectorOrList) {
+    const list = Array.isArray(collectorOrList) ? collectorOrList : collectorOrList.errors;
+    for (const item of list) this.add(item);
+    return this;
+  }
+
+  get ok() {
+    return this.errors.length === 0;
+  }
+
+  report(checked = 0, source = null) {
+    const ruleCounts = {};
+    for (const error of this.errors) {
+      ruleCounts[error.ruleId] = (ruleCounts[error.ruleId] ?? 0) + 1;
+    }
+    return {
+      ok: this.ok,
+      checked,
+      ...(source ? { source } : {}),
+      errorCount: this.errors.length,
+      ruleCounts,
+      errors: this.errors,
+    };
+  }
+
+  throwIfErrors(message) {
+    if (!this.ok) throw new ValidationError(this.errors, message);
+  }
+}
+
+export function formatReport(report) {
+  return formatDiagnostics(report.errors);
+}
