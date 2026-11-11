@@ -109,3 +109,10 @@ export async function validateFilesEncoding(rootDir, entries, options = {}) {
   if (options.throwOnError) collector.throwIfErrors(`UTF-8 编码校验失败：${report.errorCount} 处错误`);
   return report;
 }
+
+/** Convenience wrapper that throws ValidationError when any input violates a rule. */
+export function assertValidContentInputs(entries, config, options = {}) {
+  return validateContentInputs(entries, config, { ...options, throwOnError: true });
+}
+
+export { DiagnosticError, ValidationError };
