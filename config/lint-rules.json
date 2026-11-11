@@ -1,0 +1,51 @@
+{
+  "version": "1.0.0",
+  "rules": {
+    "missing-title": {
+      "id": "L001",
+      "severity": "error",
+      "enabled": true,
+      "message": "文档缺少一级标题（# 标题）",
+      "suggestion": "在正文开头添加一级标题，例如 # 文章标题。"
+    },
+    "broken-internal-link": {
+      "id": "L002",
+      "severity": "error",
+      "enabled": true,
+      "message": "内部链接目标不存在或锚点无效",
+      "suggestion": "修正相对路径或 #锚点，确保目标 Markdown 文件存在且未越出 content 目录。"
+    },
+    "duplicate-heading": {
+      "id": "L003",
+      "severity": "warning",
+      "enabled": true,
+      "message": "文档内存在重复标题",
+      "suggestion": "重命名或合并重复的标题，保持标题层级与锚点唯一。"
+    },
+    "empty-body": {
+      "id": "L004",
+      "severity": "error",
+      "enabled": true,
+      "message": "文档正文为空",
+      "suggestion": "补充实质性正文内容（至少一个文字或数字字符），不要只保留标题、空白或图片链接。"
+    },
+    "column-mismatch": {
+      "id": "L005",
+      "severity": "error",
+      "enabled": true,
+      "message": "栏目标记与文件名栏目不一致",
+      "suggestion": "使文章中的栏目标记（frontmatter column 或“栏目：xxx”）与文件名中的栏目一致。"
+    },
+    "dangerous-html": {
+      "id": "L006",
+      "severity": "error",
+      "enabled": true,
+      "message": "包含危险 HTML 标签、事件属性或危险协议",
+      "suggestion": "移除 script/iframe/svg 等危险标签、on* 事件属性及 javascript: 链接，仅保留安全静态内容。"
+    }
+  },
+  "options": {
+    "columnMarkerPattern": "(?:^|[\\s>])(?:栏目|column)[：:]\\s*([^\\s#\\r\\n<>|]+)",
+    "maxIssuesPerFile": 100
+  }
+}
