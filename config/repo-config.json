@@ -8,6 +8,8 @@
   "manifestPath": "data/content-manifest.json",
   "catalogJsonPath": "data/catalog.json",
   "catalogMarkdownPath": "docs/CATALOG.md",
+  "lintRulesPath": "config/lint-rules.json",
+  "lintReportPath": "reports/content-lint.json",
   "filenameDelimiter": "：",
   "sourceDelimiter": "-",
   "sourceDirectories": ["."],
