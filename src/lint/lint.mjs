@@ -19,3 +19,34 @@ import { lintDocument } from './rules.mjs';
 import { buildLintReport } from './report.mjs';
 
 /** Resolve a relative Markdown link within the content root; reject unsafe paths. */
+export function makeLinkResolver(rootDir, contentRoot, knownPaths, headingsByFile) {
+  const baseDir = path.posix.join(rootDir.split(path.sep).join('/'), contentRoot);
+  const known = new Set(knownPaths);
+  return {
+    resolveTarget(rawPath) {
+      if (rawPath.includes('\\') || /^[a-zA-Z]:/.test(rawPath) || rawPath.startsWith('/')) return null;
+      const segments = rawPath.split('/');
+      if (segments.some(seg => seg === '..' || seg === '.' || seg === '')) return null;
+      const resolved = path.posix.normalize(path.posix.join(contentRoot, rawPath));
+      if (resolved !== contentRoot && !resolved.startsWith(`${contentRoot}/`)) return null;
+      return known.has(resolved) ? resolved : null;
+    },
+    resolveHeadings(anchor, filePath = null) {
+      const key = normalizeAnchor(anchor);
+      if (!key) return false;
+      const headings = filePath ? (headingsByFile.get(filePath) ?? []) : null;
+      if (headings) return headings.has(key);
+      for (const set of headingsByFile.values()) {
+        if (set.has(key)) return true;
+      }
+      return false;
+    },
+    baseDir,
+  };
+}
+
+function normalizeAnchor(anchor) {
+  return String(anchor).trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, ' ');
+}
+
+/** Parse and lint a single Markdown document without filesystem access. */
