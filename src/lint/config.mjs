@@ -78,3 +78,18 @@ export function validateLintConfig(parsed, filePath = 'config/lint-rules.json') 
     options: { ...DEFAULT_LINT_CONFIG.options, ...options },
   };
 }
+
+/** Read lint rules from disk; fall back to defaults when the file is absent. */
+export async function loadLintConfig(rootDir, relativePath = 'config/lint-rules.json') {
+  const filePath = path.join(rootDir, relativePath);
+  let parsed;
+  try {
+    parsed = JSON.parse(await readFile(filePath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return { ...DEFAULT_LINT_CONFIG, rules: { ...DEFAULT_LINT_CONFIG.rules } };
+    throw new DiagnosticError('E_LINT_CONFIG_INVALID', `无法读取 Lint 配置：${error.message}`, {
+      filePath: relativePath,
+    });
+  }
+  return validateLintConfig(parsed, relativePath);
+}
