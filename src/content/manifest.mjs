@@ -275,7 +275,8 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
     errors: collector.errors.map(({ ruleId, filePath, message, suggestion }) => ({
       ruleId,
       path: filePath,
-      reason: ruleId === 'E_HASH_MISMATCH' ? 'hash-or-size-mismatch' : ruleId,
+      reason: ruleId === 'E_HASH_MISMATCH' ? 'hash-or-size-mismatch'
+        : ruleId === 'E_MANIFEST_INCOMPLETE' ? 'missing-from-manifest' : ruleId,
       message,
       suggestion,
     })),
