@@ -288,6 +288,31 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
   return result;
 }
 
+/** Collect Markdown files under contentRoot for completeness checks. */
+async function collectExpectedMarkdown(rootDir, config, ignored = new Set(['.git', 'node_modules'])) {
+  const contentDir = path.join(rootDir, config.contentRoot);
+  let entries;
+  try {
+    entries = await readdir(contentDir, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw new DiagnosticError('E_MANIFEST_INVALID', `无法读取内容目录 ${config.contentRoot}: ${error.message}`, {
+      filePath: config.contentRoot,
+    });
+  }
+  const files = [];
+  for (const entry of entries) {
+    if (ignored.has(entry.name)) continue;
+    const full = path.join(contentDir, entry.name);
+    if (entry.isDirectory()) files.push(...await collectFiles(full, ignored));
+    else if (entry.isFile()) files.push(full);
+  }
+  return files
+    .map(file => toPosixRelative(rootDir, file))
+    .filter(rel => rel.endsWith(config.contentExtension))
+    .sort();
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const verify = args.includes('--verify');
