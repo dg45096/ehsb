@@ -50,3 +50,35 @@ function normalizeAnchor(anchor) {
 }
 
 /** Parse and lint a single Markdown document without filesystem access. */
+export function lintMarkdownText(text, filePath, options = {}) {
+  const parsed = parseMarkdown(text);
+  const headings = extractHeadings(parsed);
+  const links = extractLinks(parsed);
+  const htmlTags = extractHtmlTags(parsed);
+  const plainText = extractPlainText(parsed);
+  return {
+    parsed,
+    headings,
+    links,
+    htmlTags,
+    plainText,
+    issues: lintDocument({
+      filePath,
+      parsed,
+      headings,
+      links,
+      htmlTags,
+      plainText,
+      config: options.lintConfig?.options ?? {},
+      facets: options.facets ?? null,
+      rules: options.lintConfig?.rules ?? {},
+      resolveTarget: options.resolveTarget ?? (() => null),
+      resolveHeadings: options.resolveHeadings ?? (() => false),
+    }, options.lintConfig?.options ?? {}),
+  };
+}
+
+/**
+ * Lint all Markdown files listed in the content manifest.
+ * Throws DiagnosticError on invalid encoding, unsafe paths or invalid config.
+ */
