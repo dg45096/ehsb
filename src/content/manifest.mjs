@@ -259,6 +259,16 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
       });
     }
   }
+  if (options.requireComplete !== false) {
+    const expectedRel = options.expectedPaths ?? collectExpectedMarkdown(rootDir, config);
+    const listed = new Set((manifest.files ?? []).map(entry => entry.newPath));
+    const missing = expectedRel.filter(rel => !listed.has(rel));
+    for (const rel of missing) {
+      collector.addError('E_MANIFEST_INCOMPLETE', `内容文件未纳入清单：${rel}`, {
+        filePath: rel,
+      });
+    }
+  }
   const result = {
     ok: collector.ok,
     checked,
