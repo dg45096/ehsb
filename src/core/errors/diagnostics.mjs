@@ -56,6 +56,18 @@ export const RULES = Object.freeze({
     title: '文件字节或摘要与清单不一致',
     suggestion: '核对文件是否被篡改；内容合法时重新运行 npm run manifest:migrate 刷新 SHA-256。',
   }),
+  E_LINT_CONFIG_INVALID: Object.freeze({
+    title: 'Lint 规则配置不合法',
+    suggestion: '检查 config/lint-rules.json 中 rules 的定义：severity 必须为 error/warning/info，enabled 必须为布尔值。',
+  }),
+  E_LINT_REPORT_INVALID: Object.freeze({
+    title: 'Lint 报告结构不合法',
+    suggestion: '重新运行 npm run check-content 生成 reports/content-lint.json。',
+  }),
+  E_MANIFEST_INCOMPLETE: Object.freeze({
+    title: '内容清单未覆盖全部内容文件',
+    suggestion: '运行 npm run manifest:migrate 重新生成包含所有 Markdown 文件的清单。',
+  }),
 });
 
 export const MIN_YEAR = 1900;
