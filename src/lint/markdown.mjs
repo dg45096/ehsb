@@ -16,3 +16,68 @@ const CODE_SPAN_RE = /(`+)([\s\S]*?)\1/g;
  * Split a Markdown document into frontmatter (parsed key/value map, raw text)
  * and body text with fenced code blocks masked out for structural rules.
  */
+export function parseMarkdown(text) {
+  if (typeof text !== 'string') {
+    throw new TypeError('parseMarkdown expects a string');
+  }
+  const normalized = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  let frontmatter = {};
+  let frontmatterRaw = null;
+  let body = normalized;
+
+  const match = normalized.match(FRONTMATTER_RE);
+  if (match) {
+    frontmatterRaw = match[1];
+    frontmatter = parseFrontmatter(frontmatterRaw);
+    body = normalized.slice(match[0].length);
+  }
+
+  const lines = body.split('\n');
+  const maskedLines = [];
+  const codeBlocks = [];
+  let fenceChar = null;
+  let fenceLen = 0;
+  let fenceIndent = 0;
+  let fenceStart = 0;
+  let currentBlock = null;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const fence = line.match(FENCE_RE);
+    if (fenceChar === null) {
+      if (fence && !(fence[2][0] === '`' && fence[2].length > 3 && fence[2].includes('`'))) {
+        fenceChar = fence[2][0];
+        fenceLen = fence[2].length;
+        fenceIndent = fence[1].length;
+        fenceStart = i + 1;
+        const info = line.slice(fence[0].length).trim().split(/\s+/)[0] ?? '';
+        currentBlock = { startLine: fenceStart, endLine: 0, language: info, lines: [] };
+        maskedLines.push('');
+      } else {
+        maskedLines.push(line);
+      }
+    } else {
+      currentBlock.lines.push(line);
+      maskedLines.push('');
+      const closes = fence[0] === fenceChar.repeat(fenceLen)
+        && fence[1].length <= fenceIndent
+        && line.slice(fence[0].length).trim() === '';
+      if (closes || i === lines.length - 1) {
+        currentBlock.endLine = i + 1;
+        codeBlocks.push(currentBlock);
+        fenceChar = null;
+        fenceLen = 0;
+        currentBlock = null;
+      }
+    }
+  }
+
+  return {
+    frontmatter,
+    frontmatterRaw,
+    body,
+    lines,
+    maskedText: maskedLines.join('\n'),
+    codeBlocks,
+  };
+}
