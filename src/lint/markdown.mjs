@@ -81,3 +81,43 @@ export function parseMarkdown(text) {
     codeBlocks,
   };
 }
+
+function parseFrontmatter(raw) {
+  const result = {};
+  for (const line of raw.split('\n')) {
+    const pair = line.match(/^([A-Za-z0-9_-]+)[ \t]*:[ \t]*(.*)$/);
+    if (!pair) continue;
+    const value = pair[2].trim().replace(/^["']|["']$/g, '');
+    if (value) result[pair[1].toLowerCase()] = value;
+  }
+  return result;
+}
+
+/**
+ * Collect headings outside fenced code blocks.
+ * Returns { level, text, line } for each ATX or setext heading.
+ */
+export function extractHeadings(parsed) {
+  const headings = [];
+  const lines = parsed.maskedText.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const atx = line.match(ATX_HEADING_RE);
+    if (atx) {
+      const text = stripInlineMarkup(atx[2]).trim();
+      if (text) headings.push({ level: atx[1].length, text, line: i + 1 });
+      continue;
+    }
+    if (line.trim() && i + 1 < lines.length) {
+      const setext = lines[i + 1].match(SETEXT_HEADING_RE);
+      if (setext) {
+        const text = stripInlineMarkup(line).trim();
+        if (text) {
+          headings.push({ level: setext[1][0] === '=' ? 1 : 2, text, line: i + 1 });
+        }
+        i += 1;
+      }
+    }
+  }
+  return headings;
+}
