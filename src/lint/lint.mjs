@@ -82,3 +82,82 @@ export function lintMarkdownText(text, filePath, options = {}) {
  * Lint all Markdown files listed in the content manifest.
  * Throws DiagnosticError on invalid encoding, unsafe paths or invalid config.
  */
+export async function lintContent(rootDir, options = {}) {
+  const repoConfig = options.repoConfig ?? await loadConfig(rootDir);
+  const lintConfig = options.lintConfig ?? await loadLintConfig(
+    rootDir,
+    repoConfig.lintRulesPath ?? 'config/lint-rules.json'
+  );
+  const manifestRel = options.manifestPath ?? repoConfig.manifestPath;
+  const manifest = options.manifest ?? await loadManifest(rootDir, manifestRel);
+  const entries = (manifest.files ?? []).map(entry => ({
+    filePath: entry.newPath,
+    originalPath: entry.originalPath,
+    sha256: entry.sha256,
+  }));
+  if (entries.length === 0) {
+    throw new DiagnosticError('E_MANIFEST_INVALID', '内容清单为空，无法执行 lint', {
+      filePath: manifestRel,
+    });
+  }
+
+  const knownPaths = new Set(entries.map(entry => entry.filePath));
+  const documents = [];
+  const headingsByFile = new Map();
+
+  for (const entry of entries) {
+    const bytes = options.inputs?.get(entry.filePath)
+      ?? await readFile(path.join(rootDir, entry.filePath));
+    const text = decodeUtf8(bytes, entry.filePath);
+    const parsed = parseMarkdown(text);
+    const headings = extractHeadings(parsed);
+    headingsByFile.set(entry.filePath, new Set(headings.map(h => normalizeAnchor(h.text))));
+    const filename = path.posix.basename(entry.filePath);
+    const parts = entry.filePath.split('/');
+    const yearBucketDir = parts.length >= 3 && parts[0] === repoConfig.contentRoot ? parts[1] : null;
+    const facets = parseFilenameStrict(filename, repoConfig, {
+      filePath: entry.filePath,
+      yearBucketDir,
+    });
+    documents.push({
+      entry,
+      parsed,
+      headings,
+      facets,
+      links: extractLinks(parsed),
+      htmlTags: extractHtmlTags(parsed),
+      plainText: extractPlainText(parsed),
+    });
+  }
+
+  const resolver = makeLinkResolver(rootDir, repoConfig.contentRoot, knownPaths, headingsByFile);
+  const results = documents.map(doc => ({
+    filePath: doc.entry.filePath,
+    issues: lintDocument({
+      filePath: doc.entry.filePath,
+      parsed: doc.parsed,
+      headings: doc.headings,
+      links: doc.links,
+      htmlTags: doc.htmlTags,
+      plainText: doc.plainText,
+      facets: doc.facets,
+      config: lintConfig.options,
+      rules: lintConfig.rules,
+      resolveTarget: resolver.resolveTarget,
+      resolveHeadings: resolver.resolveHeadings,
+    }, lintConfig.options),
+  }));
+
+  const report = buildLintReport(results, {
+    generatedAt: options.generatedAt,
+    sourceManifest: manifestRel,
+  });
+  const reportRel = repoConfig.lintReportPath ?? 'reports/content-lint.json';
+  const reportPath = options.reportPath ?? path.join(rootDir, reportRel);
+  if (options.writeReport !== false) {
+    await mkdir(path.dirname(reportPath), { recursive: true });
+    const writeOut = options.fs?.writeFile ?? writeFile;
+    await writeOut(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  }
+  return { report, reportPath, reportRel, lintConfig };
+}
