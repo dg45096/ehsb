@@ -161,3 +161,42 @@ export function stripInlineMarkup(text) {
     .replace(/[*_~`]/g, '')
     .replace(/<[^>]*>/g, '');
 }
+
+/** Normalize heading text for duplicate detection and GitHub-style anchor matching. */
+export function normalizeHeading(text) {
+  return stripInlineMarkup(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/** Extract readable plain text from the body (excluding frontmatter and code blocks). */
+export function extractPlainText(parsed) {
+  return maskCodeSpans(parsed.maskedText)
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[ \t\r\n]+/g, ' ')
+    .trim();
+}
+
+function maskCodeSpans(text) {
+  return text.replace(CODE_SPAN_RE, (full, ticks, content) => `${ticks}${' '.repeat(content.length)}${ticks}`);
+}
+
+function buildLineLookup(text) {
+  const starts = [0];
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '\n') starts.push(i + 1);
+  }
+  return index => {
+    let low = 0;
+    let high = starts.length - 1;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (starts[mid] <= index) low = mid;
+      else high = mid - 1;
+    }
+    return low + 1;
+  };
+}
