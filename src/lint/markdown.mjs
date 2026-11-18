@@ -121,3 +121,43 @@ export function extractHeadings(parsed) {
   }
   return headings;
 }
+
+/** Collect Markdown links/images outside fenced code blocks and inline code spans. */
+export function extractLinks(parsed) {
+  const links = [];
+  const text = maskCodeSpans(parsed.maskedText);
+  const offsetToLine = buildLineLookup(text);
+  for (const match of text.matchAll(LINK_RE)) {
+    links.push({
+      isImage: match[1] === '!',
+      label: match[2],
+      target: match[3].trim(),
+      line: offsetToLine(match.index),
+    });
+  }
+  return links;
+}
+
+/** Collect HTML tags outside fenced code blocks and inline code spans. */
+export function extractHtmlTags(parsed) {
+  const tags = [];
+  const text = maskCodeSpans(parsed.maskedText);
+  const offsetToLine = buildLineLookup(text);
+  for (const match of text.matchAll(HTML_TAG_RE)) {
+    tags.push({
+      tag: match[1] ? match[1].toLowerCase() : 'comment',
+      attrs: match[2] ?? '',
+      raw: match[0],
+      line: offsetToLine(match.index),
+    });
+  }
+  return tags;
+}
+
+/** Strip inline emphasis/code/link syntax to obtain comparable heading text. */
+export function stripInlineMarkup(text) {
+  return String(text)
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_~`]/g, '')
+    .replace(/<[^>]*>/g, '');
+}
