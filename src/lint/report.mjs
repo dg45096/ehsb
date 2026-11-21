@@ -21,3 +21,50 @@ export function validateLintReport(report) {
   }
   return report;
 }
+
+/** Build a deterministic lint report from per-file lint results. */
+export function buildLintReport(results, options = {}) {
+  const issues = [];
+  const files = [];
+  for (const result of results) {
+    files.push({
+      filePath: result.filePath,
+      ok: result.issues.length === 0,
+      issueCount: result.issues.length,
+    });
+    issues.push(...result.issues);
+  }
+  files.sort((a, b) => a.filePath.localeCompare(b.filePath, 'en'));
+  issues.sort(
+    (a, b) => a.filePath.localeCompare(b.filePath, 'en')
+      || a.line - b.line
+      || a.ruleId.localeCompare(b.ruleId)
+      || a.message.localeCompare(b.message)
+  );
+
+  const ruleCounts = {};
+  const severityCounts = { error: 0, warning: 0, info: 0 };
+  for (const issue of issues) {
+    ruleCounts[issue.ruleId] = (ruleCounts[issue.ruleId] ?? 0) + 1;
+    severityCounts[issue.severity] = (severityCounts[issue.severity] ?? 0) + 1;
+  }
+  const errorCount = severityCounts.error;
+
+  return validateLintReport({
+    version: LINT_REPORT_VERSION,
+    generatedAt: options.generatedAt ?? new Date().toISOString(),
+    ok: errorCount === 0,
+    sourceManifest: options.sourceManifest ?? 'data/content-manifest.json',
+    summary: {
+      checkedFiles: files.length,
+      okFiles: files.filter(f => f.ok).length,
+      issueCount: issues.length,
+      errorCount,
+      warningCount: severityCounts.warning,
+      infoCount: severityCounts.info,
+      ruleCounts,
+    },
+    files,
+    issues,
+  });
+}
