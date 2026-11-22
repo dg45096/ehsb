@@ -68,3 +68,24 @@ export function buildLintReport(results, options = {}) {
     issues,
   });
 }
+
+/** Render a concise console summary with deduplicated rule statistics. */
+export function formatLintSummary(report, options = {}) {
+  const { summary } = report;
+  const lines = [
+    `Content lint: checked ${summary.checkedFiles} files, ${summary.okFiles} clean, `
+    + `${summary.errorCount} errors, ${summary.warningCount} warnings, ${summary.infoCount} info.`,
+  ];
+  const entries = Object.entries(summary.ruleCounts).sort(([a], [b]) => a.localeCompare(b));
+  for (const [ruleId, count] of entries) {
+    lines.push(`  ${ruleId}: ${count}`);
+  }
+  const maxDetails = options.maxDetails ?? 20;
+  for (const issue of report.issues.slice(0, maxDetails)) {
+    lines.push(`  [${issue.ruleId}] ${issue.filePath}:${issue.line} ${issue.message}`);
+  }
+  const hidden = report.issues.length - Math.min(maxDetails, report.issues.length);
+  if (hidden > 0) lines.push(`  ... ${hidden} more issue(s); see ${options.reportPath ?? 'reports/content-lint.json'}`);
+  if (options.reportPath) lines.push(`Report: ${options.reportPath}`);
+  return lines.join('\n');
+}
