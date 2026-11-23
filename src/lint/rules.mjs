@@ -130,3 +130,35 @@ export function checkColumnMismatch(ctx) {
   }
   return [];
 }
+
+/** L006: detect dangerous HTML tags, inline event handlers and unsafe schemes. */
+export function checkDangerousHtml(ctx) {
+  const issues = [];
+  for (const tag of ctx.htmlTags) {
+    if (tag.tag === 'comment') continue;
+    if (DANGEROUS_TAGS.has(tag.tag)) {
+      issues.push(issue(ctx, 'dangerous-html', tag.line, `禁止使用 <${tag.tag}> 标签`));
+      continue;
+    }
+    if (DANGEROUS_ATTR_RE.test(tag.attrs)) {
+      issues.push(issue(ctx, 'dangerous-html', tag.line, `<${tag.tag}> 包含内联事件或危险属性`));
+      continue;
+    }
+    const href = tag.attrs.match(/\b(?:href|src|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const url = href ? (href[1] ?? href[2] ?? href[3] ?? '').trim() : '';
+    if (BLOCKED_SCHEME_RE.test(url) || (url && EXTERNAL_PROTOCOL_RE.test(url) && !SAFE_PROTOCOL_RE.test(url))) {
+      issues.push(issue(ctx, 'dangerous-html', tag.line, `<${tag.tag}> 使用了危险协议："${url}"`));
+    }
+  }
+  return issues;
+}
+
+export const RULE_CHECKS = Object.freeze({
+  'missing-title': checkMissingTitle,
+  'broken-internal-link': checkBrokenInternalLink,
+  'duplicate-heading': checkDuplicateHeading,
+  'empty-body': checkEmptyBody,
+  'column-mismatch': checkColumnMismatch,
+  'dangerous-html': checkDangerousHtml,
+});
+
