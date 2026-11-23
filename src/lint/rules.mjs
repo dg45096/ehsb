@@ -162,3 +162,51 @@ export const RULE_CHECKS = Object.freeze({
   'dangerous-html': checkDangerousHtml,
 });
 
+function issue(ctx, ruleId, line, message) {
+  const definition = ctx.rules[ruleId] ?? {};
+  return {
+    ruleId,
+    code: definition.id ?? null,
+    severity: definition.severity ?? 'error',
+    filePath: ctx.filePath,
+    line,
+    message,
+    suggestion: definition.suggestion ?? '',
+  };
+}
+
+/** Pure single-document lint entry point used by the runner and unit tests. */
+export function lintDocument(input, options = {}) {
+  const rules = input.rules ?? options.rules ?? {};
+  const parsed = input.parsed;
+  const headings = input.headings ?? [];
+  const links = input.links ?? [];
+  const htmlTags = input.htmlTags ?? [];
+  const ctx = {
+    filePath: input.filePath,
+    parsed,
+    headings,
+    links,
+    htmlTags,
+    plainText: input.plainText ?? '',
+    config: input.config ?? { columnMarkerPattern: '(?:^|[\\s>])(?:栏目|column)[：:]\\s*([^\\s#\\r\\n<>|]+)' },
+    facets: input.facets ?? null,
+    rules,
+    resolveTarget: input.resolveTarget ?? (() => null),
+    resolveHeadings: input.resolveHeadings ?? (() => false),
+  };
+  const issues = [];
+  const maxIssues = Math.max(1, Number(options.maxIssuesPerFile) || 100);
+  for (const [name, check] of Object.entries(RULE_CHECKS)) {
+    const definition = rules[name];
+    if (!definition || definition.enabled === false) continue;
+    for (const found of check(ctx)) {
+      issues.push(found);
+      if (issues.length >= maxIssues) return issues;
+    }
+  }
+  issues.sort((a, b) => a.line - b.line || String(a.ruleId).localeCompare(b.ruleId));
+  return issues;
+}
+
+export { path };
