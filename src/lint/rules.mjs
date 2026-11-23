@@ -74,3 +74,59 @@ export function checkBrokenInternalLink(ctx) {
 }
 
 /** L003: detect duplicate headings (case/punctuation-insensitive) within one document. */
+export function checkDuplicateHeading(ctx) {
+  const seen = new Map();
+  const issues = [];
+  for (const heading of ctx.headings) {
+    const key = normalizeHeading(heading.text);
+    if (!key) continue;
+    if (seen.has(key)) {
+      issues.push(issue(
+        ctx,
+        'duplicate-heading',
+        heading.line,
+        `重复标题 "${heading.text}"（首次出现于第 ${seen.get(key)} 行）`
+      ));
+    } else {
+      seen.set(key, heading.line);
+    }
+  }
+  return issues;
+}
+
+/** L004: require non-empty readable body text beyond headings, markup and images. */
+export function checkEmptyBody(ctx) {
+  const hasText = /[\p{L}\p{N}]/u.test(ctx.plainText);
+  if (!hasText) {
+    return [issue(ctx, 'empty-body', 1, '文档正文为空或仅包含标题/空白/图片')];
+  }
+  return [];
+}
+
+/** L005: check column marker (frontmatter or inline) against the filename column. */
+export function checkColumnMismatch(ctx) {
+  if (!ctx.facets?.column) return [];
+  const expected = ctx.facets.column.trim();
+  const inlinePattern = new RegExp(ctx.config.columnMarkerPattern, 'm');
+  let declared = ctx.parsed.frontmatter.column ?? ctx.parsed.frontmatter['栏目'];
+  let line = 1;
+
+  if (typeof declared !== 'string' || !declared.trim()) {
+    const match = ctx.parsed.maskedText.match(inlinePattern);
+    if (match) {
+      declared = match[1].trim();
+      const before = ctx.parsed.maskedText.slice(0, match.index);
+      line = before.split('\n').length;
+    }
+  }
+  if (typeof declared !== 'string' || !declared.trim()) return [];
+  if (declared.trim() !== expected) {
+    return [issue(
+      ctx,
+      'column-mismatch',
+      line,
+      `栏目标记 "${declared.trim()}" 与文件名栏目 "${expected}" 不一致`
+    )];
+  }
+  return [];
+}
