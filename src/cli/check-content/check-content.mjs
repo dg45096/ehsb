@@ -84,3 +84,11 @@ export async function runCheckContent(argv = process.argv.slice(2), io = {}) {
     return { ok: false, code, error: err };
   }
 }
+
+const isDirectRun = process.argv[1]
+  && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase();
+
+if (isDirectRun) {
+  const result = await runCheckContent();
+  if (result.code !== LINT_EXIT_CODES.OK) process.exitCode = result.code;
+}
