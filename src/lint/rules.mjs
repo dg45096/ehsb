@@ -23,3 +23,54 @@ export function checkMissingTitle(ctx) {
 }
 
 /** L002: ensure relative/internal links resolve to existing content and valid headings. */
+export function checkBrokenInternalLink(ctx) {
+  const issues = [];
+  const seen = new Set();
+  for (const link of ctx.links) {
+    const target = link.target;
+    if (!target || target.startsWith('#') && target.length === 1) {
+      // Empty target and bare "#" are malformed internal links.
+      issues.push(issue(ctx, 'broken-internal-link', link.line, `无效的内部链接目标："${target}"`));
+      continue;
+    }
+    const anchorOnly = target.match(ANCHOR_RE);
+    if (anchorOnly) {
+      if (!ctx.resolveHeadings(decodeURIComponent(anchorOnly[1]))) {
+        issues.push(issue(ctx, 'broken-internal-link', link.line, `文档内锚点不存在：#${anchorOnly[1]}`));
+      }
+      continue;
+    }
+    if (EXTERNAL_PROTOCOL_RE.test(target)) {
+      if (!SAFE_PROTOCOL_RE.test(target)) {
+        issues.push(issue(ctx, 'broken-internal-link', link.line, `不安全的链接协议："${target}"`));
+      }
+      continue;
+    }
+    if (target.startsWith('//')) continue;
+
+    const [rawPath, rawAnchor] = target.split('#', 2);
+    const cleanPath = decodeURIComponent(rawPath.split('?')[0]).trim();
+    if (!cleanPath) {
+      if (rawAnchor && !ctx.resolveHeadings(decodeURIComponent(rawAnchor))) {
+        issues.push(issue(ctx, 'broken-internal-link', link.line, `文档内锚点不存在：#${rawAnchor}`));
+      }
+      continue;
+    }
+
+    const resolved = ctx.resolveTarget(cleanPath);
+    const key = `${link.line}:${target}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    if (!resolved) {
+      issues.push(issue(ctx, 'broken-internal-link', link.line, `内部链接目标不存在："${target}"`));
+      continue;
+    }
+    if (rawAnchor && !ctx.resolveHeadings(decodeURIComponent(rawAnchor), resolved)) {
+      issues.push(issue(ctx, 'broken-internal-link', link.line, `内部链接锚点不存在："${target}"`));
+    }
+  }
+  return issues;
+}
+
+/** L003: detect duplicate headings (case/punctuation-insensitive) within one document. */
