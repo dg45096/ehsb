@@ -1,0 +1,257 @@
+{
+  "config": {
+    "contentRoot": "content",
+    "defaultYear": "2026",
+    "contentExtension": ".md",
+    "filenameDelimiter": "：",
+    "sourceDelimiter": "-"
+  },
+  "valid": [
+    {
+      "name": "2024 旧版标题",
+      "filename": "2024知识导航版：吉利官网登录入口-虎扑消费.md",
+      "expected": {
+        "year": "2024",
+        "column": "知识导航版",
+        "title": "吉利官网登录入口",
+        "source": "虎扑消费",
+        "slug": "2024知识导航版：吉利官网登录入口-虎扑消费"
+      }
+    },
+    {
+      "name": "2026 多栏目标题 A",
+      "filename": "2026百科纪闻：九鼎国际简介-优酷家居.md",
+      "expected": {
+        "year": "2026",
+        "column": "百科纪闻",
+        "title": "九鼎国际简介",
+        "source": "优酷家居",
+        "slug": "2026百科纪闻：九鼎国际简介-优酷家居"
+      }
+    },
+    {
+      "name": "2026 多栏目标题 B",
+      "filename": "2026百科銀錄：全民娱乐正规的吗-雅虎千帆.md",
+      "expected": {
+        "year": "2026",
+        "column": "百科銀錄",
+        "title": "全民娱乐正规的吗",
+        "source": "雅虎千帆",
+        "slug": "2026百科銀錄：全民娱乐正规的吗-雅虎千帆"
+      }
+    },
+    {
+      "name": "2026 多栏目标题 C",
+      "filename": "2026百科紫策：信彩彩票彩票平台-京东税务.md",
+      "expected": {
+        "year": "2026",
+        "column": "百科紫策",
+        "title": "信彩彩票彩票平台",
+        "source": "京东税务",
+        "slug": "2026百科紫策：信彩彩票彩票平台-京东税务"
+      }
+    },
+    {
+      "name": "全角标点与英文逗号",
+      "filename": "2026当下热读：中信娱乐账号已满,如何重新激活-知乎档案.md",
+      "expected": {
+        "year": "2026",
+        "column": "当下热读",
+        "title": "中信娱乐账号已满,如何重新激活",
+        "source": "知乎档案",
+        "slug": "2026当下热读：中信娱乐账号已满,如何重新激活-知乎档案"
+      }
+    },
+    {
+      "name": "嵌套连字符（来源分隔符取最后一个）",
+      "filename": "2026当下热读：jch金彩汇-首页-谷歌专题.md",
+      "expected": {
+        "year": "2026",
+        "column": "当下热读",
+        "title": "jch金彩汇-首页",
+        "source": "谷歌专题",
+        "slug": "2026当下热读：jch金彩汇-首页-谷歌专题"
+      }
+    },
+    {
+      "name": "CJK/ASCII 混合词元（数字与小写字母）",
+      "filename": "2026第一出品：五福彩票552cc安卓最新版-抖音私募.md",
+      "expected": {
+        "year": "2026",
+        "column": "第一出品",
+        "title": "五福彩票552cc安卓最新版",
+        "source": "抖音私募",
+        "slug": "2026第一出品：五福彩票552cc安卓最新版-抖音私募"
+      }
+    },
+    {
+      "name": "CJK/ASCII 混合词元（ASCII 开头标题与数字来源）",
+      "filename": "2026彩民资源：乐盈盈-36氪保险.md",
+      "expected": {
+        "year": "2026",
+        "column": "彩民资源",
+        "title": "乐盈盈",
+        "source": "36氪保险",
+        "slug": "2026彩民资源：乐盈盈-36氪保险"
+      }
+    },
+    {
+      "name": "ASCII 开头的标题",
+      "filename": "2026第一登场：betfair交易记录查询网-界面观点.md",
+      "expected": {
+        "year": "2026",
+        "column": "第一登场",
+        "title": "betfair交易记录查询网",
+        "source": "界面观点",
+        "slug": "2026第一登场：betfair交易记录查询网-界面观点"
+      }
+    },
+    {
+      "name": "无年份前缀回退默认年份",
+      "filename": "一分钟了解：盛源国际-搜狐读报.md",
+      "expected": {
+        "year": "2026",
+        "column": "一分钟了解",
+        "title": "盛源国际",
+        "source": "搜狐读报",
+        "slug": "一分钟了解：盛源国际-搜狐读报"
+      }
+    }
+  ],
+  "malformed": [
+    {
+      "name": "缺少来源分隔符",
+      "filename": "2026百科新知：标题无来源.md",
+      "ruleId": "E_DELIMITER_SOURCE_MISSING"
+    },
+    {
+      "name": "缺少栏目分隔符",
+      "filename": "2026百科新知标题-来源.md",
+      "ruleId": "E_DELIMITER_COLUMN_MISSING"
+    },
+    {
+      "name": "栏目为空",
+      "filename": "2026：祥顺信息-爱奇艺.md",
+      "ruleId": "E_COLUMN_EMPTY"
+    },
+    {
+      "name": "来源为空",
+      "filename": "2026百科新知：祥顺信息-.md",
+      "ruleId": "E_SOURCE_EMPTY"
+    },
+    {
+      "name": "年份低于下限",
+      "filename": "1899百科新知：祥顺信息-爱奇艺.md",
+      "ruleId": "E_YEAR_INVALID"
+    },
+    {
+      "name": "年份高于上限",
+      "filename": "2101百科新知：祥顺信息-爱奇艺.md",
+      "ruleId": "E_YEAR_INVALID"
+    },
+    {
+      "name": "扩展名不合法",
+      "filename": "2026百科新知：祥顺信息-爱奇艺.txt",
+      "ruleId": "E_FILENAME_INVALID"
+    },
+    {
+      "name": "仅有扩展名",
+      "filename": ".md",
+      "ruleId": "E_FILENAME_INVALID"
+    },
+    {
+      "name": "缺少扩展名",
+      "filename": "2026百科新知：祥顺信息-爱奇艺",
+      "ruleId": "E_FILENAME_INVALID"
+    },
+    {
+      "name": "以点号开头",
+      "filename": ".2026百科新知：祥顺信息-爱奇艺.md",
+      "ruleId": "E_PATH_UNSAFE_SEGMENT"
+    },
+    {
+      "name": "末尾空格",
+      "filename": "2026百科新知：祥顺信息-爱奇艺 .md",
+      "ruleId": "E_PATH_UNSAFE_SEGMENT"
+    },
+    {
+      "name": "包含非法字符冒号",
+      "filename": "2026百科新知：标题:非法-爱奇艺.md",
+      "ruleId": "E_PATH_UNSAFE_SEGMENT"
+    },
+    {
+      "name": "包含控制字符",
+      "filename": "2026百科新知：标题\u0007-爱奇艺.md",
+      "ruleId": "E_PATH_UNSAFE_SEGMENT"
+    }
+  ],
+  "normalizeHeadings": [
+    {
+      "name": "2024 旧版标题与全角分隔符",
+      "input": "# 2024知识导航版：吉利官网登录入口-虎扑消费",
+      "expected": "2024知识导航版吉利官网登录入口-虎扑消费"
+    },
+    {
+      "name": "2026 多栏目标题保留连字符",
+      "input": "## 2026百科纪闻：九鼎国际简介-优酷家居",
+      "expected": "2026百科纪闻九鼎国际简介-优酷家居"
+    },
+    {
+      "name": "全角标点被剔除并压缩空白",
+      "input": "### 中信娱乐账号已满，如何重新激活？",
+      "expected": "中信娱乐账号已满如何重新激活"
+    },
+    {
+      "name": "嵌套连字符与大小写折叠",
+      "input": "## JCH金彩汇-首页-谷歌专题",
+      "expected": "jch金彩汇-首页-谷歌专题"
+    },
+    {
+      "name": "CJK/ASCII 混合词元",
+      "input": "# 五福彩票552cc安卓最新版 3D走势",
+      "expected": "五福彩票552cc安卓最新版 3d走势"
+    },
+    {
+      "name": "行内标记剥离后归一",
+      "input": "## **粗体** *斜体* `代码` <em>标签</em> [链接](https://example.com)",
+      "expected": "粗体 斜体 代码 标签 链接"
+    },
+    {
+      "name": "下划线与空白归一",
+      "input": "#  A   B\t C_d  ",
+      "expected": "a b c_d"
+    }
+  ],
+  "catalogEntries": [
+    {
+      "originalPath": "2024知识导航版：吉利官网登录入口-虎扑消费.md",
+      "newPath": "content/2024/2024知识导航版：吉利官网登录入口-虎扑消费.md",
+      "size": 128,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "originalPath": "2026百科纪闻：九鼎国际简介-优酷家居.md",
+      "newPath": "content/2026/2026百科纪闻：九鼎国际简介-优酷家居.md",
+      "size": 256,
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "originalPath": "2026百科新知：祥顺信息-爱奇艺.md",
+      "newPath": "content/2026/2026百科新知：祥顺信息-爱奇艺.md",
+      "size": 64,
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "originalPath": "2026当下热读：jch金彩汇-首页-谷歌专题.md",
+      "newPath": "content/2026/2026当下热读：jch金彩汇-首页-谷歌专题.md",
+      "size": 512,
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    {
+      "originalPath": "2026第一出品：五福彩票552cc安卓最新版-抖音私募.md",
+      "newPath": "content/2026/2026第一出品：五福彩票552cc安卓最新版-抖音私募.md",
+      "size": 96,
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+    }
+  ]
+}
