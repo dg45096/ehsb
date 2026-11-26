@@ -5,7 +5,7 @@
   "type": "module",
   "description": "按年份归档的 Markdown 内容仓库，提供可重复生成的清单与目录索引",
   "scripts": {
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --test tests/*.test.mjs tests/unit/*.test.mjs",
     "manifest:verify": "node src/content/manifest.mjs --verify",
     "manifest:migrate": "node src/content/manifest.mjs",
     "build-catalog": "node src/cli/build-catalog.mjs",
