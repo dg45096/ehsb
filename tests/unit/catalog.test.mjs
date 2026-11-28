@@ -70,3 +70,35 @@ test('buildCatalog locks deterministic ordering of items, groups, columns and so
     }
   }
 });
+
+test('buildCatalog marks duplicate titles and dedupes duplicate summary entries', () => {
+  const duplicate = {
+    files: [
+      ...FILES,
+      {
+        originalPath: '2026百科新知：祥顺信息-爱奇艺.md',
+        newPath: 'content/2026/2026百科新知：祥顺信息-爱奇艺.md',
+        size: 80,
+        sha256: '6666666666666666666666666666666666666666666666666666666666666666',
+      },
+      {
+        originalPath: '2026别栏：祥顺信息-爱奇艺.md',
+        newPath: 'content/2026/2026别栏：祥顺信息-爱奇艺.md',
+        size: 90,
+        sha256: '7777777777777777777777777777777777777777777777777777777777777777',
+      },
+    ],
+  };
+  const catalog = build(duplicate);
+  assert.equal(catalog.totalFiles, 7);
+  assert.deepEqual(catalog.duplicates.titles, [
+    { title: '祥顺信息', count: 3 },
+  ]);
+  assert.deepEqual(catalog.duplicates.slugs, [
+    { slug: '2026百科新知：祥顺信息-爱奇艺', count: 2 },
+  ]);
+  const flaggedTitles = catalog.items.filter(item => item.duplicateTitle).map(item => item.title);
+  assert.deepEqual(flaggedTitles.sort(compareText), ['祥顺信息', '祥顺信息', '祥顺信息']);
+  assert.equal(catalog.items.filter(item => item.duplicateSlug).length, 2);
+  assert.equal(catalog.groups[1].count, 6);
+});
