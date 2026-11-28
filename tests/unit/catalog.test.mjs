@@ -30,3 +30,43 @@ test('catalog parseFilename covers legacy, multi-column and nested-hyphen fixtur
     assert.deepEqual(parseFilename(filename, CONFIG), expected, filename);
   }
 });
+
+test('catalog parseFilename rejects malformed filenames with ContentManifestError', () => {
+  for (const { filename } of fixtures.malformed) {
+    assert.throws(() => parseFilename(filename, CONFIG), ContentManifestError, filename);
+  }
+  assert.throws(() => parseFilename(undefined, CONFIG), ContentManifestError);
+});
+
+test('buildCatalog locks deterministic ordering of items, groups, columns and sources', () => {
+  const shuffled = { files: [...FILES].reverse() };
+  const first = build(MANIFEST);
+  const second = build(shuffled);
+  assert.deepEqual(second, first);
+  assert.equal(first.version, CATALOG_VERSION);
+  assert.equal(first.generatedAt, FIXED_AT);
+  assert.equal(first.sourceManifest, 'data/content-manifest.json');
+  assert.equal(first.totalFiles, FILES.length);
+  assert.deepEqual(first.years, { '2024': 1, '2026': 4 });
+  assert.deepEqual(first.columns, [...new Set(first.items.map(item => item.column))].sort(compareText));
+  assert.deepEqual(first.sources, [...new Set(first.items.map(item => item.source))].sort(compareText));
+
+  assert.deepEqual(first.items.map(item => item.slug), [...first.items.map(item => item.slug)].sort(compareText));
+  assert.deepEqual(first.groups.map(group => group.year), ['2024', '2026']);
+  assert.equal(first.groups[0].count, 1);
+  assert.equal(first.groups[1].count, 4);
+  for (const group of first.groups) {
+    const columns = group.columns.map(column => column.column);
+    assert.deepEqual(columns, [...columns].sort(compareText));
+    assert.equal(group.columns.reduce((sum, c) => sum + c.count, 0), group.count);
+    for (const column of group.columns) {
+      const sources = column.sources.map(source => source.source);
+      assert.deepEqual(sources, [...sources].sort(compareText));
+      assert.equal(column.sources.reduce((sum, s) => sum + s.count, 0), column.count);
+      for (const source of column.sources) {
+        assert.deepEqual(source.items.map(i => i.slug), [...source.items.map(i => i.slug)].sort(compareText));
+        assert.equal(source.items.length, source.count);
+      }
+    }
+  }
+});
