@@ -102,3 +102,47 @@ test('buildCatalog marks duplicate titles and dedupes duplicate summary entries'
   assert.equal(catalog.items.filter(item => item.duplicateSlug).length, 2);
   assert.equal(catalog.groups[1].count, 6);
 });
+
+test('buildCatalog accepts identical entry repeated without changing unique group keys', () => {
+  const manifest = { files: [FILES[1], FILES[1], FILES[0]] };
+  const catalog = build(manifest);
+  assert.equal(catalog.totalFiles, 3);
+  assert.equal(catalog.groups.length, 2);
+  assert.equal(catalog.groups[1].columns[0].sources[0].count, 2);
+  assert.deepEqual(catalog.duplicates.slugs, [
+    { slug: '2026百科纪闻：九鼎国际简介-优酷家居', count: 2 },
+  ]);
+});
+
+test('buildCatalog rejects missing, empty or misconfigured inputs', () => {
+  for (const manifest of [null, {}, { files: 'bad' }, { files: [] }]) {
+    assert.throws(() => buildCatalog(manifest, CONFIG), ContentManifestError);
+  }
+  assert.throws(() => buildCatalog(MANIFEST, null), ContentManifestError);
+  assert.throws(() => buildCatalog(MANIFEST, { ...CONFIG, filenameDelimiter: null }), ContentManifestError);
+  assert.throws(() => buildCatalog(MANIFEST, { ...CONFIG, sourceDelimiter: undefined }), ContentManifestError);
+});
+
+test('renderCatalogMarkdown escapes pipes and renders deterministic index and duplicate summary', () => {
+  const catalog = build();
+  const markdown = renderCatalogMarkdown(catalog);
+  assert.equal(markdown, renderCatalogMarkdown(build({ files: [...FILES].reverse() })));
+  assert.match(markdown, /^# 内容目录索引/);
+  assert.match(markdown, /- 生成时间：2026-12-08T00:00:00\.000Z/);
+  assert.match(markdown, /- 文章总数：5/);
+  assert.match(markdown, /- 年份：2024（1 篇）、2026（4 篇）/);
+  assert.match(markdown, /## 2024 年/);
+  assert.match(markdown, /\[content\/2024\/2024知识导航版：吉利官网登录入口-虎扑消费\.md\]/);
+  assert.match(markdown, /未发现重复标题或重复 slug。/);
+
+  const withPipe = build({
+    files: [{
+      originalPath: '2026百科新知：A|B-来源.md',
+      newPath: 'content/2026/2026百科新知：A|B-来源.md',
+      size: 10,
+      sha256: 'a'.repeat(64),
+    }],
+  });
+  const pipeMarkdown = renderCatalogMarkdown(withPipe);
+  assert.match(pipeMarkdown, /A\\\|B/);
+});
