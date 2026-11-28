@@ -146,3 +146,27 @@ test('renderCatalogMarkdown escapes pipes and renders deterministic index and du
   const pipeMarkdown = renderCatalogMarkdown(withPipe);
   assert.match(pipeMarkdown, /A\\\|B/);
 });
+
+test('generateCatalog writes JSON + Markdown with injected fs and readCatalog reads them back', async () => {
+  const written = new Map();
+  const fakeFs = {
+    mkdir: async () => {},
+    writeFile: async (filePath, content) => { written.set(filePath, content); },
+  };
+  const result = await generateCatalog('/virtual-root', {
+    manifest: MANIFEST,
+    config: CONFIG,
+    generatedAt: FIXED_AT,
+    fs: fakeFs,
+  });
+  assert.equal(result.catalog.totalFiles, 5);
+  assert.equal(written.size, 2);
+  assert.deepEqual(JSON.parse(written.get(result.jsonPath)), result.catalog);
+  assert.equal(written.get(result.markdownPath), renderCatalogMarkdown(result.catalog));
+});
+
+test('readCatalog parses valid catalog JSON and wraps read/parse errors', async () => {
+  const root = path.resolve(import.meta.dirname, '..', 'fixtures');
+  await assert.rejects(() => readCatalog(root, 'filenames.json'), ContentManifestError);
+  await assert.rejects(() => readCatalog(root, 'does-not-exist.json'), ContentManifestError);
+});
