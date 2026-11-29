@@ -85,3 +85,40 @@ test('DiagnosticError falls back to E_MANIFEST_INVALID for unknown rules and hon
   }));
   assert.match(formatDiagnostic(custom.toDiagnostic()), /<unknown>/);
 });
+
+test('DiagnosticCollector accumulates, merges, counts by rule and throws ValidationError', () => {
+  const first = new DiagnosticCollector();
+  assert.equal(first.ok, true);
+  first.addError('E_SLUG_DUPLICATE', '重复 slug', {
+    filePath: 'content/2026/b.md',
+    details: { slug: 'b' },
+  });
+  first.addError('E_SLUG_DUPLICATE', '重复 slug', { filePath: 'content/2026/c.md' });
+  assert.equal(first.ok, false);
+
+  const second = new DiagnosticCollector();
+  second.add(new DiagnosticError('E_YEAR_INVALID', '非法年份', { filePath: 'content/2024/x.md' }));
+  first.merge(second);
+
+  const report = first.report(7, 'data/content-manifest.json');
+  assert.equal(report.ok, false);
+  assert.equal(report.checked, 7);
+  assert.equal(report.source, 'data/content-manifest.json');
+  assert.equal(report.errorCount, 3);
+  assert.deepEqual(report.ruleCounts, { E_SLUG_DUPLICATE: 2, E_YEAR_INVALID: 1 });
+  assert.equal(report.errors.length, 3);
+
+  assert.throws(
+    () => first.throwIfErrors('汇总失败'),
+    error => {
+      assert.ok(error instanceof ValidationError);
+      assert.equal(error.message, '汇总失败');
+      assert.equal(error.diagnostics.length, 3);
+      assert.equal(error.diagnostics[0].ruleId, 'E_SLUG_DUPLICATE');
+      assert.deepEqual(error.toJSON(), { ok: false, errors: report.errors });
+      return true;
+    }
+  );
+  assert.equal(formatReport(report), formatDiagnostics(report.errors));
+  assert.equal(formatDiagnostics([]), '');
+});
