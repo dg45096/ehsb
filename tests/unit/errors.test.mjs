@@ -64,3 +64,24 @@ test('DiagnosticError builds structured payload, defaults and formatted output',
   assert.match(error.format(), /\[E_SOURCE_EMPTY\] content\/2026\/a\.md: 来源为空/);
   assert.match(error.format(), /修复建议:/);
 });
+
+test('DiagnosticError falls back to E_MANIFEST_INVALID for unknown rules and honors overrides', () => {
+  const unknown = new DiagnosticError('E_NOT_A_RULE', '未知规则', { filePath: 'x.md' });
+  assert.equal(unknown.ruleId, 'E_MANIFEST_INVALID');
+  assert.equal(unknown.suggestion, RULES.E_MANIFEST_INVALID.suggestion);
+
+  const custom = new DiagnosticError('E_COLUMN_EMPTY', '自定义消息', {
+    suggestion: '手工修复建议',
+    details: { column: '' },
+  });
+  assert.equal(custom.filePath, null);
+  assert.equal(custom.suggestion, '手工修复建议');
+  assert.equal(formatDiagnostic(custom.toDiagnostic()), formatDiagnostic({
+    ruleId: 'E_COLUMN_EMPTY',
+    filePath: null,
+    message: '自定义消息',
+    suggestion: '手工修复建议',
+    details: { column: '' },
+  }));
+  assert.match(formatDiagnostic(custom.toDiagnostic()), /<unknown>/);
+});
