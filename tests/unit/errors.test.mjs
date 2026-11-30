@@ -122,3 +122,19 @@ test('DiagnosticCollector accumulates, merges, counts by rule and throws Validat
   assert.equal(formatReport(report), formatDiagnostics(report.errors));
   assert.equal(formatDiagnostics([]), '');
 });
+
+test('DiagnosticCollector.add normalizes plain diagnostic objects and unknown rule IDs', () => {
+  const collector = new DiagnosticCollector();
+  const item = collector.add({
+    ruleId: 'E_UNKNOWN_FUTURE_RULE',
+    message: '未来规则',
+    details: { hint: '值' },
+  });
+  assert.equal(item.ruleId, 'E_MANIFEST_INVALID');
+  assert.equal(item.filePath, null);
+  assert.equal(item.suggestion, RULES.E_MANIFEST_INVALID.suggestion);
+  assert.deepEqual(item.details, { hint: '值' });
+
+  collector.merge([{ ruleId: 'E_SOURCE_EMPTY', message: '来源为空', suggestion: '自定义' }]);
+  assert.equal(collector.errors[1].suggestion, '自定义');
+});
