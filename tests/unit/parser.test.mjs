@@ -120,3 +120,56 @@ test('parseFilename rejects non-string input and uses custom configuration delim
     slug: '2026专题|标题-词@来源',
   });
 });
+
+test('assertValidYear enforces 1900-2100 four-digit range and directory agreement', () => {
+  assert.equal(assertValidYear('2024', 'a.md'), '2024');
+  assert.equal(assertValidYear('2100', 'a.md', '2100'), '2100');
+  for (const [year, bucket] of [['1899', null], ['2101', null], ['26', null], ['', null], ['2024', '2026'], [null, null]]) {
+    assert.throws(
+      () => assertValidYear(year, 'a.md', bucket),
+      error => error instanceof DiagnosticError && error.ruleId === 'E_YEAR_INVALID'
+    );
+  }
+});
+
+test('validatePathSegment and validateRelativePath reject traversal, absolute and unsafe segments', () => {
+  const collector = new DiagnosticCollector();
+  assert.equal(validatePathSegment('2026百科新知.md', 'content/2026/2026百科新知.md', collector), true);
+  assert.equal(validateRelativePath('content/2026/2026百科新知.md', collector), true);
+  assert.equal(collector.ok, true);
+
+  for (const bad of [
+    '',
+    '.',
+    '..',
+    '.hidden.md',
+    ' leading.md',
+    'trailing.md ',
+    'a/b.md',
+    'a\\b.md',
+    'a:b.md',
+    'a<b>.md',
+    'bad.md.',
+    'a\u0000b.md',
+  ]) {
+    const c = new DiagnosticCollector();
+    assert.equal(validatePathSegment(bad, 'x', c), false, bad);
+    assert.equal(c.errors[0].ruleId, 'E_PATH_UNSAFE_SEGMENT', bad);
+  }
+
+  for (const bad of [
+    '',
+    null,
+    '/content/2026/a.md',
+    'C:/content/2026/a.md',
+    'content\\2026\\a.md',
+    'content/../2026/a.md',
+    '../a.md',
+    'content/./2026/a.md',
+  ]) {
+    const c = new DiagnosticCollector();
+    assert.equal(validateRelativePath(bad, c, 'path-hint'), false, String(bad));
+    assert.equal(c.errors[0].ruleId, 'E_PATH_UNSAFE_SEGMENT', String(bad));
+    assert.equal(c.errors[0].filePath, 'path-hint');
+  }
+});
