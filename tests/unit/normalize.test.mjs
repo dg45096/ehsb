@@ -62,3 +62,23 @@ test('parseMarkdown normalizes BOM/CRLF, parses frontmatter and masks fenced cod
   ]);
   assert.equal(extractPlainText(parsed), '真实标题 正文 真链接 与 code');
 });
+
+test('parseMarkdown handles setext headings, HTML comments and unclosed fences', () => {
+  const parsed = parseMarkdown('<!-- 注释 -->\n合规标题\n===\n二级标题\n---\n\n~~~\n# 未闭合代码块\n');
+  assert.deepEqual(extractHeadings(parsed), [
+    { level: 1, text: '合规标题', line: 2 },
+    { level: 2, text: '二级标题', line: 4 },
+  ]);
+  assert.equal(parsed.codeBlocks.length, 1);
+  assert.equal(parsed.codeBlocks[0].endLine, 7);
+  assert.throws(() => parseMarkdown(123), TypeError);
+});
+
+test('compareText uses deterministic UTF-16 code-unit ordering', () => {
+  assert.equal(compareText('2024知识导航版', '2026百科新知') < 0, true);
+  assert.equal(compareText('a', 'ab') < 0, true);
+  assert.equal(compareText('A', 'a') < 0, true);
+  assert.equal(compareText('相同', '相同'), 0);
+  const values = ['2026百科新知', '2024知识导航版', '2026百科纪闻', 'A', 'a'];
+  assert.deepEqual([...values].sort(compareText), ['2024知识导航版', '2026百科纪闻', '2026百科新知', 'A', 'a']);
+});
