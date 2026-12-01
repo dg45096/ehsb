@@ -61,3 +61,71 @@ test('validateContentInputs rejects non-array and empty input with E_MANIFEST_IN
   assert.equal(empty.errorCount, 1);
   assert.equal(empty.errors[0].ruleId, 'E_MANIFEST_INVALID');
 });
+
+test('validateContentInputs asserts exact rule IDs and error payloads for malformed filenames', () => {
+  const cases = [
+    {
+      entry: { newPath: 'content/2026/2026百科新知：标题无来源.md' },
+      ruleId: 'E_DELIMITER_SOURCE_MISSING',
+      details: { delimiter: '-' },
+    },
+    {
+      entry: { newPath: 'content/2026/2026百科新知标题-来源.md' },
+      ruleId: 'E_DELIMITER_COLUMN_MISSING',
+      details: { delimiter: '：' },
+    },
+    {
+      entry: { newPath: 'content/2026/2026：祥顺信息-爱奇艺.md' },
+      ruleId: 'E_COLUMN_EMPTY',
+    },
+    {
+      entry: { newPath: 'content/2026/2026百科新知：祥顺信息-.md' },
+      ruleId: 'E_SOURCE_EMPTY',
+    },
+    {
+      entry: { newPath: 'content/2026/1899百科新知：祥顺信息-爱奇艺.md' },
+      ruleId: 'E_YEAR_INVALID',
+      details: { year: '1899', min: 1900, max: 2100 },
+    },
+    {
+      entry: { newPath: 'content/2026/2024知识导航版：吉利官网登录入口-虎扑消费.md' },
+      ruleId: 'E_YEAR_INVALID',
+      details: { year: '2024', directoryYear: '2026' },
+    },
+    {
+      entry: { newPath: 'content/2026/2026百科新知：祥顺信息-爱奇艺.txt' },
+      ruleId: 'E_FILENAME_INVALID',
+      details: { filename: '2026百科新知：祥顺信息-爱奇艺.txt' },
+    },
+    {
+      entry: { newPath: 'content/2026/../2026百科新知：祥顺信息-爱奇艺.md' },
+      ruleId: 'E_PATH_UNSAFE_SEGMENT',
+    },
+    {
+      entry: { newPath: '/content/2026/2026百科新知：祥顺信息-爱奇艺.md' },
+      ruleId: 'E_PATH_UNSAFE_SEGMENT',
+    },
+    {
+      entry: { newPath: '' },
+      ruleId: 'E_MANIFEST_INVALID',
+    },
+    {
+      entry: { newPath: null },
+      ruleId: 'E_MANIFEST_INVALID',
+    },
+    {
+      entry: { newPath: 'content/2026/2026百科新知：祥顺信息-爱奇艺.md', originalPath: '../outside.md' },
+      ruleId: 'E_PATH_UNSAFE_SEGMENT',
+    },
+  ];
+
+  for (const { entry, ruleId, details } of cases) {
+    const report = validateContentInputs([entry], CONFIG);
+    assert.equal(report.ok, false, JSON.stringify(entry));
+    assert.equal(report.errorCount, 1, JSON.stringify(entry));
+    const diagnostic = report.errors[0];
+    assert.equal(diagnostic.ruleId, ruleId, JSON.stringify(entry));
+    assert.ok(diagnostic.suggestion.length > 0);
+    if (details) assert.deepEqual(diagnostic.details, details, JSON.stringify(entry));
+  }
+});
