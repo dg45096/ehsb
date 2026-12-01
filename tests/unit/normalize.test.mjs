@@ -33,3 +33,11 @@ test('normalizeHeading is idempotent and equates equivalent markup variants', ()
   );
   assert.equal(normalizeHeading(null), '');
 });
+
+test('stripInlineMarkup removes links, emphasis, code and HTML tags', () => {
+  assert.equal(
+    stripInlineMarkup('!?[label](https://example.com) **a** *b* ~c~ `d` <span>e</span>'),
+    '!?label a b c d e'
+  );
+  assert.equal(stripInlineMarkup(undefined), '');
+});
