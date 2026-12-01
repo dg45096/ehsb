@@ -41,3 +41,24 @@ test('stripInlineMarkup removes links, emphasis, code and HTML tags', () => {
   );
   assert.equal(stripInlineMarkup(undefined), '');
 });
+
+test('parseMarkdown normalizes BOM/CRLF, parses frontmatter and masks fenced code', () => {
+  const source = '\uFEFF---\r\nTitle: "2026百科新知"\r\n---\r\n'
+    + '# 真实标题\r\n\r\n```md\r\n# 伪标题\r\n[假链接](https://invalid)\r\n```\r\n'
+    + '正文 [真链接](https://example.com) 与 `code`\r\n';
+  const parsed = parseMarkdown(source);
+  assert.deepEqual(parsed.frontmatter, { title: '2026百科新知' });
+  assert.equal(parsed.frontmatterRaw, 'Title: "2026百科新知"');
+  assert.equal(parsed.codeBlocks.length, 1);
+  assert.deepEqual(parsed.codeBlocks[0], {
+    startLine: 4,
+    endLine: 7,
+    language: 'md',
+    lines: ['# 伪标题', '[假链接](https://invalid)', '```'],
+  });
+  assert.deepEqual(extractHeadings(parsed), [{ level: 1, text: '真实标题', line: 3 }]);
+  assert.deepEqual(extractLinks(parsed), [
+    { isImage: false, label: '真链接', target: 'https://example.com', line: 8 },
+  ]);
+  assert.equal(extractPlainText(parsed), '真实标题 正文 真链接 与 code');
+});
