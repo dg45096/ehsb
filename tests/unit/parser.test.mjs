@@ -173,3 +173,38 @@ test('validatePathSegment and validateRelativePath reject traversal, absolute an
     assert.equal(c.errors[0].filePath, 'path-hint');
   }
 });
+
+test('decodeUtf8 and assertValidUtf8 reject invalid bytes, BOM, replacement chars and control chars', () => {
+  const text = '2026百科新知：祥顺信息-爱奇艺.md';
+  assert.equal(decodeUtf8(Buffer.from(text, 'utf8'), 'a.md'), text);
+  assert.equal(decodeUtf8(new Uint8Array(Buffer.from(text, 'utf8')), 'a.md'), text);
+
+  const badBytes = Buffer.from([0xff, 0xfe, 0x41]);
+  assert.throws(
+    () => decodeUtf8(badBytes, 'a.md'),
+    error => error instanceof DiagnosticError && error.ruleId === 'E_ENCODING_UTF8_INVALID'
+  );
+  const collector = new DiagnosticCollector();
+  assert.equal(decodeUtf8(badBytes, 'a.md', { collector }), null);
+  assert.equal(collector.errors[0].ruleId, 'E_ENCODING_UTF8_INVALID');
+  assert.equal(decodeUtf8('not bytes', 'a.md', { collector }), null);
+  assert.equal(collector.errors.length, 2);
+
+  for (const invalid of ['\uFFFD', '\uFEFF标题', '标题\u0000正文']) {
+    assert.throws(
+      () => assertValidUtf8(invalid, 'a.md'),
+      error => error instanceof DiagnosticError && error.ruleId === 'E_ENCODING_UTF8_INVALID'
+    );
+  }
+  assert.throws(
+    () => assertValidUtf8(42, 'a.md'),
+    error => error instanceof DiagnosticError && error.ruleId === 'E_ENCODING_UTF8_INVALID'
+  );
+});
+
+test('filePathForEntry builds repo-relative POSIX path', () => {
+  assert.equal(
+    filePathForEntry({ year: '2024', filename: '2024知识导航版：吉利官网登录入口-虎扑消费.md' }, CONFIG),
+    'content/2024/2024知识导航版：吉利官网登录入口-虎扑消费.md'
+  );
+});
