@@ -81,3 +81,42 @@ test('parseFilenameStrict reports exact rule IDs for malformed filenames', () =>
     );
   }
 });
+
+test('parseFilename with collector accumulates multiple violations without throwing', () => {
+  const collector = new DiagnosticCollector();
+  const result = parseFilename('1899：-.md', CONFIG, {
+    filePath: 'content/1899/1899：-.md',
+    yearBucketDir: '2026',
+    collector,
+  });
+  assert.equal(result, null);
+  const ruleIds = collector.errors.map(item => item.ruleId);
+  assert.ok(ruleIds.includes('E_YEAR_INVALID'));
+  assert.ok(ruleIds.includes('E_COLUMN_EMPTY'));
+  assert.ok(ruleIds.includes('E_TITLE_EMPTY'));
+  assert.ok(ruleIds.includes('E_SOURCE_EMPTY'));
+  assert.equal(collector.ok, false);
+});
+
+test('parseFilename with collector returns null on invalid year and records diagnostic', () => {
+  const collector = new DiagnosticCollector();
+  const result = parseFilename('1899百科新知：祥顺信息-爱奇艺.md', CONFIG, { collector });
+  assert.equal(result, null);
+  assert.equal(collector.errors.length, 1);
+  assert.equal(collector.errors[0].ruleId, 'E_YEAR_INVALID');
+  assert.deepEqual(collector.errors[0].details, { year: '1899', min: 1900, max: 2100 });
+});
+
+test('parseFilename rejects non-string input and uses custom configuration delimiters', () => {
+  assert.throws(() => parseFilenameStrict(null, CONFIG), error => (
+    error instanceof ValidationError && error.diagnostics[0].ruleId === 'E_FILENAME_INVALID'
+  ));
+  const custom = { ...CONFIG, filenameDelimiter: '|', sourceDelimiter: '@', contentExtension: '.txt' };
+  assert.deepEqual(parseFilenameStrict('2026专题|标题-词@来源.txt', custom), {
+    year: '2026',
+    column: '专题',
+    title: '标题-词',
+    source: '来源',
+    slug: '2026专题|标题-词@来源',
+  });
+});
