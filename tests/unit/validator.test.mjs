@@ -34,3 +34,30 @@ test('validateContentInputs accepts fixture entries and returns clean report', (
   assert.deepEqual(report.errors, []);
   assert.doesNotThrow(() => assertValidContentInputs(VALID_ENTRIES, CONFIG));
 });
+
+test('validateContentInputs accepts string entries and custom delimiters', () => {
+  const custom = { ...CONFIG, filenameDelimiter: '|', sourceDelimiter: '@' };
+  const report = validateContentInputs([
+    'content/2026/2026专题|标题-词@来源.md',
+    'content/2024/2024知识导航版|吉利官网登录入口@虎扑消费.md',
+  ], custom);
+  assert.equal(report.ok, true);
+  assert.equal(report.checked, 2);
+});
+
+test('validateContentInputs rejects non-array and empty input with E_MANIFEST_INVALID', () => {
+  for (const input of [null, {}, 'content/2026/a.md', undefined]) {
+    assert.throws(
+      () => validateContentInputs(input, CONFIG, { throwOnError: true }),
+      error => {
+        assert.ok(error instanceof ValidationError);
+        assert.equal(error.diagnostics[0].ruleId, 'E_MANIFEST_INVALID');
+        return true;
+      }
+    );
+  }
+  const empty = validateContentInputs([], CONFIG);
+  assert.equal(empty.ok, false);
+  assert.equal(empty.errorCount, 1);
+  assert.equal(empty.errors[0].ruleId, 'E_MANIFEST_INVALID');
+});
