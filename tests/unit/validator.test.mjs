@@ -129,3 +129,22 @@ test('validateContentInputs asserts exact rule IDs and error payloads for malfor
     if (details) assert.deepEqual(diagnostic.details, details, JSON.stringify(entry));
   }
 });
+
+test('validateContentInputs detects duplicate slugs with conflictsWith payload', () => {
+  const entries = [
+    { newPath: 'content/2026/2026百科新知：祥顺信息-爱奇艺.md' },
+    { newPath: 'content/2026/2026百科新知：祥顺信息-爱奇艺.md' },
+  ];
+  const report = validateContentInputs(entries, CONFIG);
+  assert.equal(report.ok, false);
+  assert.equal(report.errorCount, 1);
+  assert.equal(report.errors[0].ruleId, 'E_SLUG_DUPLICATE');
+  assert.deepEqual(report.errors[0].details, {
+    slug: '2026百科新知：祥顺信息-爱奇艺',
+    conflictsWith: entries[0].newPath,
+  });
+  assert.throws(
+    () => assertValidContentInputs(entries, CONFIG),
+    error => error instanceof ValidationError && error.diagnostics[0].ruleId === 'E_SLUG_DUPLICATE'
+  );
+});
