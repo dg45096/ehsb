@@ -148,3 +148,45 @@ test('validateContentInputs detects duplicate slugs with conflictsWith payload',
     error => error instanceof ValidationError && error.diagnostics[0].ruleId === 'E_SLUG_DUPLICATE'
   );
 });
+
+test('validateContentInputs accumulates multiple errors and merges an external collector', () => {
+  const collector = new DiagnosticCollector();
+  const report = validateContentInputs([
+    { newPath: 'content/2026/bad-name.md' },
+    { newPath: 'content/2026/2026百科新知：标题无来源.md' },
+    { newPath: 'content/2026/2026百科新知：祥顺信息-爱奇艺.md', originalPath: '../evil.md' },
+  ], CONFIG, { collector });
+  assert.equal(report.ok, false);
+  assert.equal(report.errorCount, 3);
+  assert.deepEqual(report.ruleCounts, {
+    E_DELIMITER_COLUMN_MISSING: 1,
+    E_DELIMITER_SOURCE_MISSING: 1,
+    E_PATH_UNSAFE_SEGMENT: 1,
+  });
+  assert.equal(collector.errors.length, 3);
+});
+
+test('validateContentEncoding enforces strict UTF-8 with collector and throw modes', () => {
+  const ok = Buffer.from('2026百科新知：祥顺信息-爱奇艺', 'utf8');
+  assert.equal(validateContentEncoding(ok, 'a.md'), '2026百科新知：祥顺信息-爱奇艺');
+
+  const bad = Buffer.from([0xc3, 0x28]);
+  assert.throws(
+    () => validateContentEncoding(bad, 'a.md'),
+    error => error instanceof DiagnosticError && error.ruleId === 'E_ENCODING_UTF8_INVALID'
+  );
+  const collector = new DiagnosticCollector();
+  assert.equal(validateContentEncoding(bad, 'a.md', collector), null);
+  assert.equal(collector.errors.length, 1);
+  assert.equal(collector.errors[0].ruleId, 'E_ENCODING_UTF8_INVALID');
+  assert.equal(collector.errors[0].filePath, 'a.md');
+});
+
+test('validateFilesEncoding checks every file on disk and reports UTF-8 violations', async () => {
+  const root = path.resolve(import.meta.dirname, '..', 'fixtures');
+  const utf8Path = 'filenames.json';
+  const report = await validateFilesEncoding(root, [utf8Path], { throwOnError: true });
+  assert.equal(report.ok, true);
+  assert.equal(report.checked, 1);
+  assert.equal(report.errorCount, 0);
+});
