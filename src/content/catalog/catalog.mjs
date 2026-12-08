@@ -180,8 +180,8 @@ export function renderCatalogMarkdown(catalog) {
   for (const group of catalog.groups) {
     lines.push(`- [${group.year} 年](#${group.year}-年)`);
     for (const column of group.columns) {
-      const anchor = `${group.year}-${column.replace(/\s+/g, '-')}`;
-      lines.push(`  - [${escapeMarkdownCell(column)}](#${anchor})`);
+      const anchor = `${group.year}-${String(column.column).replace(/\s+/g, '-')}`;
+      lines.push(`  - [${escapeMarkdownCell(column.column)}](#${anchor})`);
     }
   }
   lines.push('', '---', '');
