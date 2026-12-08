@@ -260,7 +260,8 @@ export async function verifyManifest(rootDir, manifestPath = 'data/content-manif
     }
   }
   if (options.requireComplete !== false) {
-    const expectedRel = options.expectedPaths ?? collectExpectedMarkdown(rootDir, config);
+    const config = options.config ?? await loadConfig(rootDir);
+    const expectedRel = options.expectedPaths ?? await collectExpectedMarkdown(rootDir, config);
     const listed = new Set((manifest.files ?? []).map(entry => entry.newPath));
     const missing = expectedRel.filter(rel => !listed.has(rel));
     for (const rel of missing) {
