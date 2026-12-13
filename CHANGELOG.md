@@ -57,3 +57,4 @@ All notable changes to this project are documented here.
 根目录无正文文件、500 篇清单与摘要校验通过、lint 无 error、测试与 CLI 退出码验收、CHANGELOG 一致。
 
 [0.1.0]: https://example.invalid/ehsb/releases/v0.1.0
+[0.2.0]: https://example.invalid/ehsb/releases/v0.2.0
