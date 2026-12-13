@@ -36,3 +36,33 @@
   - `2026百科新知：祥顺信息-爱奇艺.md`
   - `百科新知：祥顺信息-爱奇艺.md`（无年份前缀，归入 `2026/`）
 
+## 3. 路径与编码约束
+
+`validateRelativePath` 对清单中的 `originalPath` 与 `newPath` 逐段检查：
+
+- 必须为仓库相对 POSIX 路径，使用 `/` 分隔；禁止绝对路径、盘符前缀与反斜杠 `\`。
+- 禁止 `..`、`.` 及路径穿越；禁止以 `.` 开头或以空格/点号结尾的片段。
+- 禁止字符：`< > : " | ? * \` 与 ASCII 控制字符 `\x00-\x1f\x7f`。
+  （注意：文件名中的中文全角冒号 `：` 是允许的栏目分隔符，半角 `:` 被禁止。）
+- `decodeUtf8` 使用 `TextDecoder('utf-8', { fatal: true })` 严格解码，并拒绝：
+  - BOM（`U+FEFF`）、Unicode 替换字符（`U+FFFD`）
+  - 控制字符 `\x00-\x08\x0B\x0C\x0E-\x1F`（允许 `\t`、`\n`、`\r`）
+
+请统一保存为**无 BOM 的 UTF-8**，换行符可为 LF 或 CRLF（解析器会归一化）。
+
+## 4. 正文质量规则（L001–L006）
+
+规则定义在 `config/lint-rules.json`，由 `src/lint/rules.mjs` 执行；`error` 级问题会导致
+`npm run check-content` 退出码 `1`，`warning` / `info` 仅记入报告。
+
+| 代码 | 规则 | 级别 | 要求与建议 |
+| --- | --- | --- | --- |
+| `L001` | `missing-title` | error | 代码块之外须有至少一个一级标题 `# 标题` |
+| `L002` | `broken-internal-link` | error | 内部链接目标须存在于 `content/` 且不越界；`#锚点` 须匹配文档内已有标题；外部协议仅允许 `http:`、`https:`、`mailto:`、`tel:` |
+| `L003` | `duplicate-heading` | warning | 同一文档内不得出现规范化后重复的标题（忽略大小写与标点差异） |
+| `L004` | `empty-body` | error | 正文须至少包含一个文字或数字字符，不能只有标题、空白或图片 |
+| `L005` | `column-mismatch` | error | frontmatter 的 `column` / `栏目` 或正文的 `栏目：xxx` 标记须与文件名栏目一致；未写标记时跳过 |
+| `L006` | `dangerous-html` | error | 禁止 `<script>`、`<iframe>`、`<svg>`、`<form>`、`<style>` 等危险标签、`on*` 内联事件属性及 `javascript:` / `vbscript:` / `data:` / `file:` 协议 |
+
+解析器会屏蔽围栏代码块中的标题与 HTML，避免误报；未闭合围栏按至文末处理。
+
