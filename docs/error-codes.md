@@ -50,3 +50,26 @@
 | `L005` | `column-mismatch` | error | 栏目标记与文件名栏目不一致 | 使 frontmatter `column`/`栏目` 或正文 `栏目：xxx` 与文件名栏目一致 |
 | `L006` | `dangerous-html` | error | 包含危险 HTML 标签、事件属性或危险协议 | 移除 `script`/`iframe`/`svg` 等标签、`on*` 属性及 `javascript:` 链接，仅保留安全静态内容 |
 
+## 4. CLI 退出码
+
+| 命令 | 退出码 | 含义 |
+| --- | --- | --- |
+| `check-content` | `0` | 清单、lint 与（可选）索引生成全部通过 |
+| `check-content` | `1` | 清单校验失败或存在 lint `error` 级问题 |
+| `check-content` | `2` | 参数错误、`E_CONFIG_INVALID` 或 `E_LINT_CONFIG_INVALID` |
+| `check-content` | `3` | 其它致命错误（I/O、未预期异常） |
+| `build-catalog` | `0` | 索引生成成功 |
+| `build-catalog` | `1` | 生成失败（清单损坏、文件名解析错误等） |
+| `build-catalog` | `2` | 位置参数超过一个 |
+| `manifest:verify` | `0` | 校验通过 |
+| `manifest:verify` | `1` | 存在 `E_HASH_MISMATCH`、`E_MANIFEST_INCOMPLETE` 或 `E_MANIFEST_INVALID` |
+
+## 5. 故障排查
+
+### 5.1 `E_HASH_MISMATCH`：文件被修改或缺失
+
+1. 查看诊断中的 `filePath` 与 `details`（`expectedSize` / `actualSize`）。
+2. 确认文件是否被手工编辑、换行符是否被转换、或是否被误删。
+3. 若改动合法，运行 `npm run manifest:migrate` 刷新摘要，再运行 `npm test` 与 `npm run check-content`。
+4. 若改动非预期，从版本控制恢复正文后重新校验。
+
