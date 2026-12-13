@@ -2,7 +2,14 @@
 
 All notable changes to this project are documented here.
 
-## [0.1.0] - 2026-10-23
+> **重要公告（v0.2.0 起）：禁止直接编辑仓库根目录文件与生成产物。**
+> 根目录不再作为正文 Markdown 的存放位置；所有文章必须位于 `content/<年份>/`。
+> `data/content-manifest.json`、`data/catalog.json`、`docs/CATALOG.md` 与
+> `reports/content-lint.json` 均为工具生成文件，直接手工编辑会导致 SHA-256 校验失败、
+> 清单不完整或在下次生成时被覆盖。请按 [迁移步骤](#从-v010-迁移到-v020) 与
+> [docs/content-conventions.md](docs/content-conventions.md) 操作。
+
+## [0.2.0] - 2026-12-20
 
 ### Added
 - 建立模块化目录结构：`src/content/`、`config/`、`data/`、`tests/`、`docs/`。
