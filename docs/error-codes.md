@@ -28,3 +28,25 @@
 | `E_ENCODING_UTF8_INVALID` | UTF-8 解码失败 | 非法 UTF-8 字节序列、BOM、`U+FFFD` 或禁用控制字符 | 将文件重新保存为无 BOM 的合法 UTF-8 |
 | `E_SLUG_DUPLICATE` | 重复 slug | 两个条目的文件名主干（不含扩展名）相同 | 重命名冲突文件使 slug 唯一，或在源目录中移除重复文档 |
 
+## 2. 配置、清单与报告错误（`E_*`）
+
+| 错误码 | 标题 | 触发条件 | 修复建议 |
+| --- | --- | --- | --- |
+| `E_CONFIG_INVALID` | 配置不合法 | `defaultYear` 非法；`contentRoot`/`manifestPath`/`catalogJsonPath`/`catalogMarkdownPath` 非安全相对路径；分隔符为空或相同；配置非 JSON 对象 | 检查 `config/repo-config.json` 的年份、路径与分隔符字段 |
+| `E_LINT_CONFIG_INVALID` | Lint 规则配置不合法 | `rules` 缺失或非对象；`severity` 不在 `error\|warning\|info`；`enabled` 非布尔；`columnMarkerPattern` 非合法正则；`maxIssuesPerFile` 非正整数 | 检查 `config/lint-rules.json` 定义，或删除文件回退到内置默认规则 |
+| `E_LINT_REPORT_INVALID` | Lint 报告结构不合法 | 报告缺少 `version`/`generatedAt`/`ok`/`summary`/`files`/`issues` 或数组类型错误 | 重新运行 `npm run check-content` 生成 `reports/content-lint.json` |
+| `E_MANIFEST_INVALID` | 清单结构不合法 | 清单不存在、JSON 解析失败、缺少 `files` 数组、条目缺少 `originalPath`/`newPath` 或路径不安全；内容目录读取失败 | 重新运行 `npm run manifest:migrate` 生成合法清单 |
+| `E_MANIFEST_INCOMPLETE` | 内容清单未覆盖全部内容文件 | `content/` 下存在 `.md` 文件但未出现在清单 `files[].newPath` 中 | 运行 `npm run manifest:migrate` 重新生成清单 |
+| `E_HASH_MISMATCH` | 文件字节或摘要与清单不一致 | 目标文件缺失、无法读取、UTF-8 解码失败、字节大小或 SHA-256 与清单不符 | 核对文件是否被篡改；内容合法时运行 `npm run manifest:migrate` 刷新摘要 |
+
+## 3. 正文质量规则（L001–L006）
+
+| 代码 | 规则名 | 级别 | 含义 | 修复建议 |
+| --- | --- | --- | --- | --- |
+| `L001` | `missing-title` | error | 文档缺少一级标题（`# 标题`） | 在正文开头（代码块之外）添加一级标题 |
+| `L002` | `broken-internal-link` | error | 内部链接目标不存在或锚点无效；或使用了不安全协议 | 修正相对路径或 `#锚点`，确保目标存在且位于 `content/` 内；外部链接仅用 `http:`/`https:`/`mailto:`/`tel:` |
+| `L003` | `duplicate-heading` | warning | 文档内存在重复标题 | 重命名或合并重复标题，保持标题层级与锚点唯一 |
+| `L004` | `empty-body` | error | 文档正文为空 | 补充实质性正文（至少一个文字或数字字符），不要只保留标题、空白或图片 |
+| `L005` | `column-mismatch` | error | 栏目标记与文件名栏目不一致 | 使 frontmatter `column`/`栏目` 或正文 `栏目：xxx` 与文件名栏目一致 |
+| `L006` | `dangerous-html` | error | 包含危险 HTML 标签、事件属性或危险协议 | 移除 `script`/`iframe`/`svg` 等标签、`on*` 属性及 `javascript:` 链接，仅保留安全静态内容 |
+
