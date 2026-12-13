@@ -83,3 +83,23 @@ column: 百科新知
 - 安全外链：[示例站点](https://example.com)
 ```
 
+## 5. 新增或修改内容的流程
+
+1. 按第 2 节命名，在 `content/<年份>/` 下创建无 BOM UTF-8 的 `.md` 文件。
+2. 按第 4 节检查一级标题、正文、栏目标记、链接与 HTML。
+3. 运行 `npm run manifest:migrate` 刷新 `data/content-manifest.json`（新文件纳入清单与 SHA-256）。
+4. 运行 `npm test` 与 `npm run check-content`；确认 `reports/content-lint.json` 无 `error` 级问题，
+   并刷新 `data/catalog.json` 与 `docs/CATALOG.md`。
+5. 提交源码与生成产物时，确认没有在根目录遗留 `.md` 文件。
+
+## 6. 清单一致性与摘要
+
+每个清单条目记录 `size` 与 `sha256`，针对文件原始字节计算。任何正文改动（包括换行符与 BOM）
+都会导致 `E_HASH_MISMATCH`。校验命令：
+
+```bash
+npm run manifest:verify
+npm run check-content
+```
+
+仅在确认内容变更合法后重新生成清单，切勿手工编辑 `sha256` 字段。
