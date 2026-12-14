@@ -73,3 +73,27 @@
 3. 若改动合法，运行 `npm run manifest:migrate` 刷新摘要，再运行 `npm test` 与 `npm run check-content`。
 4. 若改动非预期，从版本控制恢复正文后重新校验。
 
+### 5.2 `E_MANIFEST_INCOMPLETE`：新增文章未纳入清单
+
+在 `content/<年份>/` 直接新增 `.md` 文件后，清单尚不包含该条目。
+运行 `npm run manifest:migrate` 或按规范重新生成清单；不要手工向 `data/content-manifest.json` 追加条目。
+
+### 5.3 `E_DELIMITER_*` / `E_*_EMPTY` / `E_FILENAME_INVALID`：文件名不合规
+
+按 `[年份]<栏目>：<标题>-<来源>.md` 重命名，注意使用中文全角冒号 `：` 与半角连字符 `-`，
+栏目、标题、来源均不得为空。运行 `npm run check-content` 重新生成索引。
+
+### 5.4 `E_YEAR_INVALID`：年份或目录不匹配
+
+检查文件名前四位数字是否在 1900–2100 之间，且与所在 `content/<年份>/` 目录一致；
+无年份前缀时归入 `defaultYear`（`2026`）。
+
+### 5.5 `E_PATH_UNSAFE_SEGMENT`：路径越界或含非法字符
+
+检查路径是否包含 `../`、反斜杠、绝对路径、半角冒号或首尾空格/点号；
+所有清单路径必须是仓库相对 POSIX 路径。
+
+### 5.6 `E_ENCODING_UTF8_INVALID`：编码问题
+
+使用编辑器将文件另存为无 BOM UTF-8；移除非法字节序列、替换字符 `�` 与禁用控制字符。
+
