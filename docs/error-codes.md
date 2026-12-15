@@ -97,3 +97,28 @@
 
 使用编辑器将文件另存为无 BOM UTF-8；移除非法字节序列、替换字符 `�` 与禁用控制字符。
 
+### 5.7 `E_SLUG_DUPLICATE`：重复 slug
+
+不同年份/栏目下若文件名主干相同，仍会被判为重复 slug。重命名其中之一使文件名（不含 `.md`）唯一。
+目录索引中的 `duplicates.slugs` 与 `duplicates.titles` 仅做统计提示，不阻塞构建；
+而 `validateContentInputs` 与 `assertValidContentInputs` 会将其作为错误抛出。
+
+### 5.8 `L005`：栏目标记不一致
+
+检查 frontmatter 的 `column`/`栏目` 与正文中的 `栏目：xxx` 标记，使其与文件名栏目一致；
+若正文未声明栏目，该规则自动跳过。
+
+### 5.9 `check-content` 退出码 `2` 或 `3`
+
+- 退出码 `2`：先运行 `node src/cli/check-content/check-content.mjs --help` 确认参数；
+  再校验 `config/repo-config.json` 与 `config/lint-rules.json` 的 JSON 语法与字段值。
+- 退出码 `3`：查看 `check-content failed:` 后的异常信息，通常是磁盘权限、文件损坏或路径不可读。
+
+### 5.10 诊断输出示例
+
+```
+[E_HASH_MISMATCH] content/2026/示例-来源.md: 文件大小或 SHA-256 与清单不一致：content/2026/示例-来源.md ({"expectedSize":100,"actualSize":99})
+  修复建议: 核对文件是否被篡改；内容合法时重新运行 npm run manifest:migrate 刷新 SHA-256。
+```
+
+批量问题请查看 `reports/content-lint.json` 中的 `summary.ruleCounts` 与 `issues[]` 定位具体行号。
