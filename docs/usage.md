@@ -102,3 +102,54 @@ node src/cli/check-content/check-content.mjs [rootDir] [--lint-only] [--no-repor
 等价于 `node src/cli/check-content/check-content.mjs --lint-only`，只校验清单与正文质量，
 不刷新目录索引。
 
+### 2.6 `npm run build-catalog`
+
+```
+node src/cli/build-catalog.mjs [rootDir] [-h|--help]
+```
+
+读取 `data/content-manifest.json`，解析文件名分面，生成 `data/catalog.json` 与
+`docs/CATALOG.md`，并打印文章数、年份分组数、重复标题与重复 slug 组数。
+
+退出码：`0` 成功，`1` 生成失败（例如清单损坏或文件名不合法），`2` 位置参数超过一个。
+
+## 3. 配置文件
+
+### 3.1 `config/repo-config.json`
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `version` | `0.2.0` | 写入清单的仓库版本 |
+| `project` | `ehsb content repository` | 项目描述 |
+| `contentRoot` | `content` | 内容根目录（相对路径，不含反斜杠） |
+| `yearBucketPattern` | `^(\\d{4})` | 从文件名提取年份的正则 |
+| `defaultYear` | `2026` | 无年份前缀时归入的年份（1900–2100） |
+| `contentExtension` | `.md` | 内容文件扩展名 |
+| `manifestPath` | `data/content-manifest.json` | 清单输出路径 |
+| `catalogJsonPath` | `data/catalog.json` | 目录索引 JSON 输出路径 |
+| `catalogMarkdownPath` | `docs/CATALOG.md` | 目录索引 Markdown 输出路径 |
+| `lintRulesPath` | `config/lint-rules.json` | lint 规则文件路径 |
+| `lintReportPath` | `reports/content-lint.json` | lint 报告输出路径 |
+| `filenameDelimiter` | `：` | 栏目与标题的分隔符 |
+| `sourceDelimiter` | `-` | 标题与来源的分隔符（须与 `filenameDelimiter` 不同） |
+| `sourceDirectories` | `["."]` | 迁移时的源目录列表 |
+| `hashAlgorithm` | `sha256` | Node `createHash` 支持的摘要算法 |
+| `relativePathSeparator` | `/` | 清单内相对路径分隔符 |
+
+`loadConfig` 将配置与 `DEFAULT_CONFIG` 合并并校验：路径字段须为非空、无反斜杠的相对路径；
+分隔符须为非空字符串且互不相同；`defaultYear` 须为 1900–2100 的四位数字。
+
+### 3.2 `config/lint-rules.json`
+
+包含 `rules`（每规则含 `id`、`severity`：`error|warning|info`、`enabled`、消息与修复建议）和
+`options`：
+
+| 选项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `columnMarkerPattern` | `(?:^|[\\s>])(?:栏目|column)[：:]\\s*([^\\s#\\r\\n<>|]+)` | 正文中栏目标记的匹配正则 |
+| `maxIssuesPerFile` | `100` | 单文件最多记录的问题数（正整数） |
+
+规则缺失时回退到 `DEFAULT_LINT_CONFIG`；配置存在但结构非法时抛出 `E_LINT_CONFIG_INVALID`。
+
+## 4. 生成产物数据结构
+
