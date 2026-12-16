@@ -1,6 +1,34 @@
 # ehsb 内容仓库
 
-按年份归档的 Markdown 内容仓库，提供可复现的目录迁移、内容清单（含 SHA-256 校验）与自动化测试。
+按年份归档的 Markdown 内容仓库（v0.2.0），提供可复现的目录迁移、含 SHA-256 校验的内容清单、
+可检索的目录索引（catalog）、内容命名与质量校验，以及完整的自动化测试。
+
+零第三方依赖，仅使用 Node.js 22+ 内置的 `node --test`、`node:crypto` 与 ESM 模块。
+
+> **公告：请勿直接编辑仓库根目录文件或生成产物。**
+> 根目录不存放正文 Markdown；所有文章均位于 `content/<年份>/`。`data/content-manifest.json`、
+> `data/catalog.json`、`docs/CATALOG.md` 与 `reports/content-lint.json` 均为工具生成文件，
+> 手工修改会导致校验失败并在下次生成时被覆盖。详见 [CHANGELOG.md](CHANGELOG.md) 与
+> [docs/release-checklist.md](docs/release-checklist.md)。
+
+## 快速开始
+
+```bash
+# 1. 环境要求：Node.js >= 22（ESM + node --test）
+node -v
+
+# 2. 安装依赖（无第三方依赖，可跳过）
+npm install --ignore-scripts
+
+# 3. 运行全量测试（单元测试 + 仓库完整性检查）
+npm test
+
+# 4. 校验清单并生成目录索引与 lint 报告（推荐提交前执行）
+npm run check-content
+```
+
+`npm run check-content` 依次执行：清单完整性校验 → Markdown 质量 lint → 生成
+`data/catalog.json` 与 `docs/CATALOG.md`，成功时退出码为 `0`。
 
 ## 目录结构
 
