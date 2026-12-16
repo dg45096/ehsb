@@ -56,3 +56,49 @@ node src/content/manifest.mjs --verify [rootDir]
 
 输出 `Verified <N> files: OK.` 或逐条打印 `[E_...]` 诊断并设置退出码 `1`。
 
+### 2.3 `npm run manifest:migrate`
+
+```
+node src/content/manifest.mjs [rootDir]
+```
+
+收集仓库内除 `content/`、`.git/`、`node_modules/` 外的 `.md` 文件，按年份移动到
+`content/<年份>/`，逐字节比对移动前后内容，然后写出 `data/content-manifest.json`。
+
+失败条件：无待迁移文件、目标路径冲突、非法年份、非法 UTF-8、路径越界或移动后字节变化。
+
+### 2.4 `npm run check-content`
+
+```
+node src/cli/check-content/check-content.mjs [rootDir] [--lint-only] [--no-report] [-h|--help]
+```
+
+组合流水线（按顺序执行，任一阶段失败即停止）：
+
+1. `[1/3]` 加载配置并 `verifyManifest` 校验清单。
+2. `[2/3]` 读取 `config/lint-rules.json`，对清单内所有 Markdown 执行 L001–L006 规则，
+   默认写出 `reports/content-lint.json`。
+3. `[3/3]` 从清单生成 `data/catalog.json` 与 `docs/CATALOG.md`（`--lint-only` 时跳过）。
+
+选项：
+
+| 选项 | 说明 |
+| --- | --- |
+| `--lint-only` | 仅执行清单校验与 lint，跳过索引生成 |
+| `--no-report` | 不写 `reports/content-lint.json`（控制台仍输出摘要） |
+| `-h`, `--help` | 打印用法并退出 `0` |
+
+退出码：
+
+| 退出码 | 含义 |
+| --- | --- |
+| `0` | 全部通过 |
+| `1` | 清单校验失败或存在 lint `error` 级问题 |
+| `2` | 参数错误、`config/repo-config.json` 或 `config/lint-rules.json` 配置不合法 |
+| `3` | 其它致命错误（如 I/O 失败） |
+
+### 2.5 `npm run lint:content`
+
+等价于 `node src/cli/check-content/check-content.mjs --lint-only`，只校验清单与正文质量，
+不刷新目录索引。
+
