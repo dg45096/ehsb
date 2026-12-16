@@ -220,3 +220,54 @@ node src/cli/build-catalog.mjs [rootDir] [-h|--help]
 排序采用与系统 ICU 无关的 UTF-16 码元比较（`compareText`），保证跨平台可复现。
 `docs/CATALOG.md` 是同一数据的 Markdown 目录与表格视图，含重复标题/重复 slug 汇总。
 
+### 4.3 `reports/content-lint.json`
+
+```json
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-20T02:07:45.000Z",
+  "ok": true,
+  "sourceManifest": "data/content-manifest.json",
+  "summary": {
+    "checkedFiles": 500,
+    "okFiles": 500,
+    "issueCount": 0,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "ruleCounts": {}
+  },
+  "files": [{ "filePath": "content/2024/...", "ok": true, "issueCount": 0 }],
+  "issues": []
+}
+```
+
+`issues[]` 每项包含 `ruleId`、`code`（L001–L006）、`severity`、`filePath`、`line`、`message`、`suggestion`。
+
+## 5. 编程式 API
+
+```js
+import { loadConfig, loadManifest, verifyManifest, migrateContent } from './src/content/manifest.mjs';
+import { generateCatalog, buildCatalog, parseFilename } from './src/content/catalog/catalog.mjs';
+import { parseFilenameStrict, decodeUtf8, validateRelativePath } from './src/content/parser/filename.mjs';
+import { validateContentInputs, assertValidContentInputs } from './src/content/validator/validator.mjs';
+import { lintContent } from './src/lint/lint.mjs';
+import { DiagnosticCollector, DiagnosticError, ValidationError, RULES, formatDiagnostic } from './src/core/errors/diagnostics.mjs';
+```
+
+- `verifyManifest(rootDir, manifestPath?, options?)` 返回 `{ ok, checked, errors, diagnostics }`；
+  `options.throwOnError` 可抛出 `ValidationError`，`options.requireComplete` 可关闭完整性扫描。
+- `DiagnosticCollector` 累积多个违规项，支持 `add` / `addError` / `merge` / `report` / `throwIfErrors`。
+- `DiagnosticError` 与 `ValidationError` 均提供 `.format()` 与 `.toJSON()`，便于脚本消费。
+
+## 6. 错误输出格式
+
+单条诊断：
+
+```
+[E_HASH_MISMATCH] content/2026/示例-来源.md: 文件大小或 SHA-256 与清单不一致：content/2026/示例-来源.md ({"expectedSize":100,"actualSize":99})
+  修复建议: 核对文件是否被篡改；内容合法时重新运行 npm run manifest:migrate 刷新 SHA-256。
+```
+
+收集器报告以 `ruleCounts` 汇总各规则数量；完整错误码与排查步骤见
+[error-codes.md](error-codes.md)。
