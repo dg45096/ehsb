@@ -1,0 +1,58 @@
+# 使用指南与 CLI 参考
+
+本文档面向维护者与自动化脚本，说明 ehsb v0.2.0 的运行环境、命令、配置、产物与编程接口。
+
+## 1. 环境要求与快速开始
+
+- Node.js `>= 22`（使用内置 `node --test`、ESM、`import.meta.dirname` 与 `TextDecoder` fatal 模式）。
+- 无第三方 npm 依赖；`npm install` 可省略。
+
+```bash
+node -v
+npm test
+npm run check-content
+```
+
+推荐日常工作流：
+
+```bash
+# 新增或重命名文章后，先刷新清单（仅当根目录有待迁移文件，或内容合法变更后需要刷新摘要）
+npm run manifest:migrate
+
+# 提交前执行全量校验并刷新索引与报告
+npm test
+npm run check-content
+```
+
+> 注意：`manifest:migrate` 会将根目录及非 `content/` 目录下的 `.md` 文件**移动**到
+> `content/<年份>/`，并重建 `data/content-manifest.json`。仓库稳定后不要对已归档内容重复执行迁移；
+> 若仅需校验，请使用 `npm run manifest:verify` 或 `npm run check-content`。
+
+## 2. npm 脚本与 CLI
+
+所有脚本定义在 `package.json`，可直接运行 `node <入口文件>`，并可附加可选的 `rootDir`
+（默认为仓库根目录）与 `-h` / `--help`。
+
+### 2.1 `npm test`
+
+```
+node --test tests/*.test.mjs tests/unit/*.test.mjs
+```
+
+运行单元测试与仓库完整性用例，不写任何文件。包括年份判定、配置校验、路径边界、迁移保真、
+篡改检测、文件名解析、UTF-8 解码、catalog 构建、lint 规则与诊断报告等测试。
+
+### 2.2 `npm run manifest:verify`
+
+```
+node src/content/manifest.mjs --verify [rootDir]
+```
+
+校验步骤：
+
+1. 读取并校验 `data/content-manifest.json` 结构（`E_MANIFEST_INVALID`）。
+2. 逐条检查 `newPath` 的字节大小、合法 UTF-8 与 SHA-256 摘要（`E_HASH_MISMATCH`）。
+3. 扫描 `content/` 下的全部 `.md`，检查是否存在未纳入清单的文件（`E_MANIFEST_INCOMPLETE`）。
+
+输出 `Verified <N> files: OK.` 或逐条打印 `[E_...]` 诊断并设置退出码 `1`。
+
