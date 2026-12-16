@@ -45,3 +45,8 @@ node src/cli/build-catalog.mjs --help
 - [ ] `npm run build-catalog` 退出码为 `0`，输出与既有 `data/catalog.json`、`docs/CATALOG.md` 一致。
 - [ ] 各 CLI 的 `--help` 输出正常，非法参数返回约定退出码（`check-content` 为 `2`，`build-catalog` 为 `2`）。
 
+## 5. 变更记录与提交
+
+- [ ] `CHANGELOG.md` 的发布日期与当前日期一致，版本链接与版本号对应。
+- [ ] 新增/修改文件均有实质内容，无占位文件、临时日志或空文件。
+- [ ] 提交中同时包含源码、测试、配置、生成产物与文档更新，保持清单与正文同步。
