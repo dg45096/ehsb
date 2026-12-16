@@ -153,3 +153,70 @@ node src/cli/build-catalog.mjs [rootDir] [-h|--help]
 
 ## 4. 生成产物数据结构
 
+### 4.1 `data/content-manifest.json`
+
+```json
+{
+  "version": "0.1.0",
+  "generatedAt": "2026-12-20T02:07:45.000Z",
+  "algorithm": "sha256",
+  "totalFiles": 500,
+  "years": { "2024": 1, "2026": 499 },
+  "files": [
+    {
+      "originalPath": "2024知识导航版：吉利官网登录入口-虎扑消费.md",
+      "newPath": "content/2024/2024知识导航版：吉利官网登录入口-虎扑消费.md",
+      "size": 6609,
+      "sha256": "32d5815e7fe51c5ff05f1d31f34e210ab4ea1ef76e97e0495351c6bd20daf706"
+    }
+  ]
+}
+```
+
+`files` 按 `originalPath` 使用 `zh-CN` 排序；`size` 与 `sha256` 均针对原始字节，正文不做改写。
+
+### 4.2 `data/catalog.json`
+
+```json
+{
+  "version": "1.0.0",
+  "generatedAt": "2026-12-20T02:07:45.000Z",
+  "sourceManifest": "data/content-manifest.json",
+  "totalFiles": 500,
+  "years": { "2024": 1, "2026": 499 },
+  "columns": ["..."],
+  "sources": ["..."],
+  "duplicates": { "titles": [], "slugs": [] },
+  "items": [
+    {
+      "title": "吉利官网登录入口",
+      "slug": "2024知识导航版：吉利官网登录入口-虎扑消费",
+      "year": "2024",
+      "column": "知识导航版",
+      "source": "虎扑消费",
+      "path": "content/2024/2024知识导航版：吉利官网登录入口-虎扑消费.md",
+      "size": 6609,
+      "sha256": "32d5815e7fe51c5ff05f1d31f34e210ab4ea1ef76e97e0495351c6bd20daf706",
+      "duplicateTitle": false,
+      "duplicateSlug": false
+    }
+  ],
+  "groups": [
+    {
+      "year": "2024",
+      "count": 1,
+      "columns": [
+        {
+          "column": "知识导航版",
+          "count": 1,
+          "sources": [{ "source": "虎扑消费", "count": 1, "items": [] }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+排序采用与系统 ICU 无关的 UTF-16 码元比较（`compareText`），保证跨平台可复现。
+`docs/CATALOG.md` 是同一数据的 Markdown 目录与表格视图，含重复标题/重复 slug 汇总。
+
