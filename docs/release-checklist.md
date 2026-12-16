@@ -17,3 +17,13 @@
 - [ ] 无第三方运行时依赖；所有入口可在 Node.js 22+ 下以 ESM 直接运行。
 - [ ] `.git/` 未被修改，历史与时间戳由外部管理。
 
+## 3. 数据与内容完整性
+
+- [ ] 仓库根目录不含正文 `.md` 文件；全部文章位于 `content/<年份>/`。
+- [ ] 文件名符合 `[年份]<栏目>：<标题>-<来源>.md`，年份与目录一致，无非法路径片段。
+- [ ] 正文为无 BOM 的合法 UTF-8，包含一级标题与非空正文。
+- [ ] `npm run manifest:verify` 输出 `Verified 500 files: OK.`。
+- [ ] `data/content-manifest.json` 的 `totalFiles` 与 `years` 与磁盘一致（500 篇：2024 年 1 篇，2026 年 499 篇）。
+- [ ] `data/catalog.json` 与 `docs/CATALOG.md` 由 `npm run build-catalog` 生成，且无重复 slug；重复标题统计与索引一致。
+- [ ] `reports/content-lint.json` 中 `ok: true`、`errorCount: 0`。
+
