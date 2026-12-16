@@ -41,7 +41,8 @@ npm run check-content
 │   ├── 2024/                    # 2024 年文章（1 篇）
 │   └── 2026/                    # 2026 年文章（499 篇，含无年份前缀按 defaultYear 归入）
 ├── data/
-│   └── content-manifest.json   # 内容清单：原路径、新路径、字节大小、SHA-256
+│   ├── content-manifest.json    # 内容清单：原路径、新路径、字节大小、SHA-256
+│   └── catalog.json             # 目录索引 JSON：年份/栏目/来源分组、重复项统计
 ├── docs/
 │   └── baseline-structure.md   # v0.1.0 基线结构说明
 ├── src/
