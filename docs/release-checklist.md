@@ -27,3 +27,21 @@
 - [ ] `data/catalog.json` 与 `docs/CATALOG.md` 由 `npm run build-catalog` 生成，且无重复 slug；重复标题统计与索引一致。
 - [ ] `reports/content-lint.json` 中 `ok: true`、`errorCount: 0`。
 
+## 4. 测试与 CLI 验收
+
+```bash
+npm test
+npm run manifest:verify
+npm run lint:content
+npm run check-content
+npm run build-catalog
+node src/cli/check-content/check-content.mjs --help
+node src/cli/build-catalog.mjs --help
+```
+
+- [ ] `npm test` 全部通过（0 失败）。
+- [ ] `npm run manifest:verify` 退出码为 `0`。
+- [ ] `npm run check-content` 退出码为 `0`，三段流水线均打印 `OK`。
+- [ ] `npm run build-catalog` 退出码为 `0`，输出与既有 `data/catalog.json`、`docs/CATALOG.md` 一致。
+- [ ] 各 CLI 的 `--help` 输出正常，非法参数返回约定退出码（`check-content` 为 `2`，`build-catalog` 为 `2`）。
+
