@@ -44,7 +44,14 @@ npm run check-content
 │   ├── content-manifest.json    # 内容清单：原路径、新路径、字节大小、SHA-256
 │   └── catalog.json             # 目录索引 JSON：年份/栏目/来源分组、重复项统计
 ├── docs/
-│   └── baseline-structure.md   # v0.1.0 基线结构说明
+│   ├── baseline-structure.md    # v0.1.0 基线结构说明
+│   ├── CATALOG.md               # 自动生成的目录索引（勿手工编辑）
+│   ├── usage.md                 # 完整使用指南与 CLI 参考
+│   ├── content-conventions.md   # 内容命名规则、编码与 lint 规范
+│   ├── error-codes.md           # 错误码表与故障排查
+│   └── release-checklist.md     # 发布检查清单
+├── reports/
+│   └── content-lint.json        # 自动生成的 lint 报告（勿手工编辑）
 ├── src/
 │   └── content/
 │       └── manifest.mjs        # 迁移、清单生成与一致性校验逻辑
