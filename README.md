@@ -35,7 +35,8 @@ npm run check-content
 ```
 .
 ├── config/
-│   └── repo-config.json        # 内容与清单生成配置
+│   ├── repo-config.json         # 内容根目录、年份规则、分隔符、清单与索引路径
+│   └── lint-rules.json          # L001-L006 内容质量规则与选项
 ├── content/
 │   ├── 2024/                   # 2024 年文章（1 篇）
 │   └── 2026/                   # 2026 年文章（499 篇，含 4 篇无年份前缀的默认归入）
