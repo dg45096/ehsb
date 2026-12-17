@@ -130,8 +130,7 @@ npm run check-content
 | `size` | 文件字节数（正文未做任何改写） |
 | `sha256` | 原始字节的 SHA-256 十六进制摘要 |
 
-年份根据文件名开头的四位数字判定；无年份前缀的文件按 `config/repo-config.json`
-中的 `defaultYear` 归入 `2026/`。
+`data/catalog.json`（版本 `1.0.0`）由清单生成，按 `year -> column -> source` 稳定分组：
 
 ## 使用方式
 
