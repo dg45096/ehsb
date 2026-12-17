@@ -64,7 +64,10 @@ npm run check-content
 │   ├── core/errors/diagnostics.mjs      # 统一诊断、错误码与报告
 │   └── lint/                            # Markdown 解析、规则与报告
 ├── tests/
-│   └── manifest.test.mjs       # 单元测试与仓库完整性测试
+│   ├── manifest.test.mjs        # 单元测试与仓库完整性测试
+│   ├── fixtures/filenames.json  # 文件名规范化测试数据
+│   └── unit/*.test.mjs          # 各模块单元测试
+├── package.json
 ├── README.md
 └── CHANGELOG.md
 ```
