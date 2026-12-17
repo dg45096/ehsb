@@ -72,7 +72,54 @@ npm run check-content
 └── CHANGELOG.md
 ```
 
-## 清单说明
+## CLI 参考
+
+| 命令 | 说明 | 生成/修改文件 |
+| --- | --- | --- |
+| `npm test` | 运行 `tests/*.test.mjs` 与 `tests/unit/*.test.mjs` | 无 |
+| `npm run manifest:verify` | 校验清单覆盖性与每个文件的大小/SHA-256 | 无 |
+| `npm run manifest:migrate` | 仅当根目录存在待迁移 Markdown 时使用；移动并生成清单 | `data/content-manifest.json` |
+| `npm run check-content` | 清单校验 + lint + 生成目录索引 | `reports/content-lint.json`、`data/catalog.json`、`docs/CATALOG.md` |
+| `npm run lint:content` | 清单校验 + lint，跳过索引生成 | `reports/content-lint.json` |
+| `npm run build-catalog` | 从清单生成 JSON/Markdown 索引 | `data/catalog.json`、`docs/CATALOG.md` |
+
+所有 CLI 支持可选的位置参数 `rootDir`（默认当前仓库根目录），以及 `-h` / `--help`。
+`check-content` 额外支持 `--lint-only`、`--no-report`。
+
+| CLI | 退出码 | 含义 |
+| --- | --- | --- |
+| `check-content` | `0` / `1` / `2` / `3` | 通过 / 清单或 lint 错误 / 参数或配置错误 / 致命错误 |
+| `build-catalog` | `0` / `1` / `2` | 成功 / 运行失败 / 参数过多 |
+| `manifest:verify` | `0` / `1` | 通过 / 校验失败 |
+
+完整参数与编程式 API 见 [docs/usage.md](docs/usage.md)。
+
+## 内容命名规则
+
+文章文件名须为合法 UTF-8 `.md` 文本，并遵循：
+
+```
+[年份]<栏目>：<标题>-<来源>.md
+```
+
+- 分隔符由 `config/repo-config.json` 定义：`filenameDelimiter` 默认 `：`，`sourceDelimiter` 默认 `-`。
+- 年份为可选的四位数字（1900–2100）；省略时归入 `defaultYear`（当前 `2026`）。
+- 标题与来源之间使用**最后一个**来源分隔符切分，因此标题中允许出现 `-`。
+- 示例：`2026百科新知：祥顺信息-爱奇艺.md`（年份 `2026`、栏目 `百科新知`、标题 `祥顺信息`、来源 `爱奇艺`）。
+- 路径仅允许仓库相对 POSIX 路径，禁止 `../`、绝对路径、反斜杠、控制字符及首尾空格/点号。
+
+正文须包含一级标题与非空正文，栏目标记（frontmatter `column`/`栏目` 或正文 `栏目：xxx`）须与文件名栏目一致，
+不得包含危险 HTML 或失效内部链接。完整规则见 [docs/content-conventions.md](docs/content-conventions.md)。
+
+## 清单与目录数据结构
+
+`data/content-manifest.json`（版本 `0.1.0`，覆盖全部 500 篇文档）：
+
+| 字段 | 说明 |
+| --- | --- |
+| `version` / `generatedAt` / `algorithm` | 清单版本、生成时间（ISO 8601）、摘要算法（默认 `sha256`） |
+| `totalFiles` / `years` | 文件总数与各年份桶文件数 |
+| `files[]` | 按 `originalPath` 排序的条目数组 |
 
 `data/content-manifest.json` 记录全部 500 个 Markdown 文件：
 
