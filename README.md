@@ -173,7 +173,7 @@ npm run check-content
 | `L005` 栏目标记不一致 | 修改正文栏目标记或文件名栏目使其一致 |
 | `check-content` 退出码 `2` | 检查参数及 `config/*.json` 配置合法性 |
 
-无需第三方依赖，使用 Node.js 22+ 内置的 `node --test` 与 ESM 模块。
+详见 [docs/error-codes.md](docs/error-codes.md)。
 
 ## 文档
 
