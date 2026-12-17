@@ -132,7 +132,13 @@ npm run check-content
 
 `data/catalog.json`（版本 `1.0.0`）由清单生成，按 `year -> column -> source` 稳定分组：
 
-## 使用方式
+| 字段 | 说明 |
+| --- | --- |
+| `version` / `generatedAt` / `sourceManifest` | 索引版本、生成时间、来源清单路径 |
+| `totalFiles` / `years` / `columns` / `sources` | 总数、年份计数、栏目与来源的去重有序列表 |
+| `duplicates` | `{ titles, slugs }`，重复标题/重复 slug 分组及计数 |
+| `items[]` | `{ title, slug, year, column, source, path, size, sha256, duplicateTitle, duplicateSlug }`，按 slug/路径/摘要稳定排序 |
+| `groups[]` | 嵌套分组 `{ year, count, columns: [{ column, count, sources: [{ source, count, items }] }] }` |
 
 ```bash
 npm test                  # 运行单元测试与清单完整性校验
