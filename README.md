@@ -121,7 +121,7 @@ npm run check-content
 | `totalFiles` / `years` | 文件总数与各年份桶文件数 |
 | `files[]` | 按 `originalPath` 排序的条目数组 |
 
-`data/content-manifest.json` 记录全部 500 个 Markdown 文件：
+`files[]` 条目：
 
 | 字段 | 说明 |
 | --- | --- |
