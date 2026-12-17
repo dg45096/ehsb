@@ -177,5 +177,9 @@ npm run check-content
 
 ## 文档
 
-- 基线目录与清单规范：[docs/baseline-structure.md](docs/baseline-structure.md)
-- 版本变更记录：[CHANGELOG.md](CHANGELOG.md)
+- [docs/usage.md](docs/usage.md) — 快速开始、CLI 参考、配置与编程接口
+- [docs/content-conventions.md](docs/content-conventions.md) — 内容命名规则、编码与 lint 规范
+- [docs/error-codes.md](docs/error-codes.md) — 错误码表与故障排查
+- [docs/release-checklist.md](docs/release-checklist.md) — 发布前检查清单
+- [docs/baseline-structure.md](docs/baseline-structure.md) — v0.1.0 基线结构说明
+- [CHANGELOG.md](CHANGELOG.md) — 版本变更与迁移说明
