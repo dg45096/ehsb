@@ -53,8 +53,16 @@ npm run check-content
 ├── reports/
 │   └── content-lint.json        # 自动生成的 lint 报告（勿手工编辑）
 ├── src/
-│   └── content/
-│       └── manifest.mjs        # 迁移、清单生成与一致性校验逻辑
+│   ├── cli/
+│   │   ├── build-catalog.mjs            # 索引生成 CLI
+│   │   └── check-content/check-content.mjs # 清单校验 + lint + 索引生成 CLI
+│   ├── content/
+│   │   ├── manifest.mjs                 # 迁移、清单生成与一致性校验
+│   │   ├── catalog/catalog.mjs          # 目录索引构建与 Markdown 渲染
+│   │   ├── parser/filename.mjs          # 严格文件名/路径/UTF-8 解析
+│   │   └── validator/validator.mjs      # 内容边界校验
+│   ├── core/errors/diagnostics.mjs      # 统一诊断、错误码与报告
+│   └── lint/                            # Markdown 解析、规则与报告
 ├── tests/
 │   └── manifest.test.mjs       # 单元测试与仓库完整性测试
 ├── README.md
