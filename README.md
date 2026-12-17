@@ -140,11 +140,38 @@ npm run check-content
 | `items[]` | `{ title, slug, year, column, source, path, size, sha256, duplicateTitle, duplicateSlug }`，按 slug/路径/摘要稳定排序 |
 | `groups[]` | 嵌套分组 `{ year, count, columns: [{ column, count, sources: [{ source, count, items }] }] }` |
 
-```bash
-npm test                  # 运行单元测试与清单完整性校验
-npm run manifest:verify   # 校验清单中每个文件的大小与 SHA-256
-npm run manifest:migrate  # 从根目录重新迁移 Markdown 并生成清单
-```
+`docs/CATALOG.md` 是同一数据的 Markdown 表格视图；`reports/content-lint.json` 记录按文件排序的
+`issues[]`、`files[]` 与 `summary`（含 `ruleCounts` 与错误/警告计数）。
+
+## 错误码概览
+
+所有结构化诊断均由 `src/core/errors/diagnostics.mjs` 定义，包含 `ruleId`、`filePath`、`message`、
+`suggestion`（以及可选 `details`）。常用错误码：
+
+| 规则 ID | 含义 |
+| --- | --- |
+| `E_FILENAME_INVALID` / `E_PATH_UNSAFE_SEGMENT` | 文件名或路径片段不合法 |
+| `E_DELIMITER_COLUMN_MISSING` / `E_DELIMITER_SOURCE_MISSING` | 缺少栏目或来源分隔符 |
+| `E_YEAR_INVALID` / `E_COLUMN_EMPTY` / `E_TITLE_EMPTY` / `E_SOURCE_EMPTY` | 年份、栏目、标题或来源非法/为空 |
+| `E_ENCODING_UTF8_INVALID` | 非合法 UTF-8 文本（含 BOM/替换字符/控制字符） |
+| `E_SLUG_DUPLICATE` | 文件名 slug 重复 |
+| `E_CONFIG_INVALID` / `E_LINT_CONFIG_INVALID` | 仓库配置或 lint 规则配置不合法 |
+| `E_MANIFEST_INVALID` / `E_MANIFEST_INCOMPLETE` | 清单结构非法或未覆盖全部内容文件 |
+| `E_HASH_MISMATCH` | 文件字节或 SHA-256 与清单不一致 |
+| `E_LINT_REPORT_INVALID` | lint 报告结构非法 |
+
+正文质量规则为 `L001`–`L006`。完整码表、触发条件与修复建议见 [docs/error-codes.md](docs/error-codes.md)。
+
+## 故障排查速查
+
+| 现象 | 首选处理 |
+| --- | --- |
+| `E_HASH_MISMATCH` | 核对文章是否被手工修改；内容合法时运行 `npm run manifest:migrate` 刷新摘要 |
+| `E_MANIFEST_INCOMPLETE` | 新增文章后运行 `npm run manifest:migrate`，再执行 `npm run check-content` |
+| `E_DELIMITER_*` / `E_*_EMPTY` | 按 `[年份]<栏目>：<标题>-<来源>.md` 重命名文件，勿在根目录新建文章 |
+| `E_ENCODING_UTF8_INVALID` | 将文件另存为无 BOM 的 UTF-8 |
+| `L005` 栏目标记不一致 | 修改正文栏目标记或文件名栏目使其一致 |
+| `check-content` 退出码 `2` | 检查参数及 `config/*.json` 配置合法性 |
 
 无需第三方依赖，使用 Node.js 22+ 内置的 `node --test` 与 ESM 模块。
 
